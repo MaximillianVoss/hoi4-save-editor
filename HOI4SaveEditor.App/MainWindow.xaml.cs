@@ -2,6 +2,7 @@ using Microsoft.Win32;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 
@@ -121,6 +122,19 @@ public partial class MainWindow : Window
         }
     }
 
+    private async void PreviewSaveFileRenamesClick(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            await _viewModel.PreviewSaveFileRenamesInDirectoryAsync();
+        }
+        catch (Exception exception)
+        {
+            AppLogger.Error(exception, "Batch rename preview failed", ("Directory", _viewModel.SaveRenameDirectory));
+            ShowOperationError("Ошибка предпросмотра переименования", exception);
+        }
+    }
+
     private void ShowOperationError(string title, Exception exception)
     {
         var rootException = exception.GetBaseException();
@@ -132,6 +146,41 @@ public partial class MainWindow : Window
 
         MessageBox.Show(this, message, title, MessageBoxButton.OK, MessageBoxImage.Error);
     }
+
+    private void TitleBarMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (e.LeftButton != MouseButtonState.Pressed ||
+            FindAncestor<ButtonBase>(e.OriginalSource as DependencyObject) is not null ||
+            FindAncestor<TextBoxBase>(e.OriginalSource as DependencyObject) is not null ||
+            FindAncestor<ComboBox>(e.OriginalSource as DependencyObject) is not null)
+        {
+            return;
+        }
+
+        if (e.ClickCount == 2)
+        {
+            ToggleMaximizeRestore();
+            return;
+        }
+
+        try
+        {
+            DragMove();
+        }
+        catch (InvalidOperationException)
+        {
+            // DragMove may throw if the mouse state changes while WPF starts window dragging.
+        }
+    }
+
+    private void MinimizeWindowClick(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
+
+    private void MaximizeRestoreWindowClick(object sender, RoutedEventArgs e) => ToggleMaximizeRestore();
+
+    private void CloseWindowClick(object sender, RoutedEventArgs e) => Close();
+
+    private void ToggleMaximizeRestore() =>
+        WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
 
     private void SelectAllOperativeTraitsClick(object sender, RoutedEventArgs e) => _viewModel.SelectAllOperativeTraits();
 

@@ -1385,6 +1385,55 @@ internal sealed class MainViewModel : ObservableObject
         RaiseGlobalState();
     }
 
+    public async Task PreviewSaveFileRenamesInDirectoryAsync()
+    {
+        if (!CanRenameSaveFiles)
+        {
+            throw new InvalidOperationException("Выберите существующую папку с сейвами.");
+        }
+
+        AppLogger.Info("Batch rename preview started", ("Directory", SaveRenameDirectory));
+        IsBusy = true;
+        IsBusyProgressIndeterminate = false;
+        BusyProgressValue = 0;
+        BusyProgressText = "Подготовка предпросмотра переименования...";
+        StatusText = BusyProgressText;
+
+        try
+        {
+            await EnsureCountryNamesAsync();
+            var progress = new Progress<SaveFileRenameProgress>(report =>
+            {
+                BusyProgressValue = Math.Clamp(report.Percent, 0, 100);
+                BusyProgressText = report.Message;
+                StatusText = report.Message;
+            });
+
+            var result = await Task.Run(() =>
+                _saveFileRenameService.PreviewFolder(
+                    SaveRenameDirectory,
+                    ResolveCountryRenameLabel,
+                    progress));
+
+            ApplySaveFileRenameResult(result);
+            AppLogger.Info(
+                "Batch rename preview completed",
+                ("Directory", SaveRenameDirectory),
+                ("Items", result.Items.Count),
+                ("Summary", result.Summary));
+        }
+        catch (Exception exception)
+        {
+            AppLogger.Error(exception, "Batch rename preview failed", ("Directory", SaveRenameDirectory));
+            throw;
+        }
+        finally
+        {
+            IsBusyProgressIndeterminate = false;
+            IsBusy = false;
+        }
+    }
+
     public async Task RenameSaveFilesInDirectoryAsync()
     {
         if (!CanRenameSaveFiles)
@@ -1415,16 +1464,7 @@ internal sealed class MainViewModel : ObservableObject
                     ResolveCountryRenameLabel,
                     progress));
 
-            SaveFileRenameResults.Clear();
-            foreach (var item in result.Items)
-            {
-                SaveFileRenameResults.Add(item);
-            }
-
-            SaveRenameSummary = result.Summary;
-            StatusText = result.Summary;
-            BusyProgressValue = 100;
-            BusyProgressText = result.Summary;
+            ApplySaveFileRenameResult(result);
             AppLogger.Info(
                 "Batch rename completed",
                 ("Directory", SaveRenameDirectory),
@@ -1441,6 +1481,20 @@ internal sealed class MainViewModel : ObservableObject
             IsBusyProgressIndeterminate = false;
             IsBusy = false;
         }
+    }
+
+    private void ApplySaveFileRenameResult(SaveFileRenameBatchResult result)
+    {
+        SaveFileRenameResults.Clear();
+        foreach (var item in result.Items)
+        {
+            SaveFileRenameResults.Add(item);
+        }
+
+        SaveRenameSummary = result.Summary;
+        StatusText = result.Summary;
+        BusyProgressValue = 100;
+        BusyProgressText = result.Summary;
     }
 
     private async Task EnsurePortraitCatalogAsync()

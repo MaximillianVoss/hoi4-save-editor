@@ -33,6 +33,32 @@ public sealed class SaveFileRenameServiceTests
     }
 
     [TestMethod]
+    public void PreviewFolder_DoesNotRenameSaveButReportsTargetName()
+    {
+        var directory = CreateTempDirectory();
+
+        try
+        {
+            WriteSave(directory, "перед вторжением.hoi4", """
+                date="1937.12.11.4"
+                player="SOV"
+                """);
+
+            var result = _service.PreviewFolder(directory, ResolveCountryLabel);
+
+            Assert.IsTrue(File.Exists(Path.Combine(directory, "перед вторжением.hoi4")));
+            Assert.IsFalse(File.Exists(Path.Combine(directory, "СССР.1937.Декабрь.11.Перед вторжением.hoi4")));
+            Assert.AreEqual("Готово", result.Items.Single().Status);
+            Assert.AreEqual("СССР.1937.Декабрь.11.Перед вторжением.hoi4", result.Items.Single().TargetFileName);
+            StringAssert.Contains(result.Summary, "к переименованию 1");
+        }
+        finally
+        {
+            Directory.Delete(directory, true);
+        }
+    }
+
+    [TestMethod]
     public void RenameFolder_UsesPlayerCountriesBlockWhenPlayerFieldMissing()
     {
         var directory = CreateTempDirectory();

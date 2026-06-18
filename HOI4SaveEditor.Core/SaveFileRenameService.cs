@@ -27,7 +27,20 @@ public sealed partial class SaveFileRenameService
     public SaveFileRenameBatchResult RenameFolder(
         string directoryPath,
         Func<string?, string> countryLabelResolver,
-        IProgress<SaveFileRenameProgress>? progress = null)
+        IProgress<SaveFileRenameProgress>? progress = null) =>
+        ProcessFolder(directoryPath, countryLabelResolver, shouldRename: true, progress);
+
+    public SaveFileRenameBatchResult PreviewFolder(
+        string directoryPath,
+        Func<string?, string> countryLabelResolver,
+        IProgress<SaveFileRenameProgress>? progress = null) =>
+        ProcessFolder(directoryPath, countryLabelResolver, shouldRename: false, progress);
+
+    private SaveFileRenameBatchResult ProcessFolder(
+        string directoryPath,
+        Func<string?, string> countryLabelResolver,
+        bool shouldRename,
+        IProgress<SaveFileRenameProgress>? progress)
     {
         if (string.IsNullOrWhiteSpace(directoryPath))
         {
@@ -55,7 +68,9 @@ public sealed partial class SaveFileRenameService
             var filePath = files[index];
             progress?.Report(new SaveFileRenameProgress(
                 files.Length == 0 ? 100 : (int)Math.Round((index + 1d) / files.Length * 100d),
-                $"Переименовываю сейвы: {index + 1}/{files.Length}"));
+                shouldRename
+                    ? $"Переименовываю сейвы: {index + 1}/{files.Length}"
+                    : $"Готовлю предпросмотр: {index + 1}/{files.Length}"));
 
             try
             {
@@ -91,13 +106,19 @@ public sealed partial class SaveFileRenameService
                     continue;
                 }
 
-                File.Move(filePath, targetPath);
                 renamedCount++;
+                if (shouldRename)
+                {
+                    File.Move(filePath, targetPath);
+                }
+
                 items.Add(new SaveFileRenameItem(
                     Path.GetFileName(filePath),
                     Path.GetFileName(targetPath),
-                    "Переименован",
-                    $"Игрок: {countryLabel} · Дата: {metadata.GameDate.Value.Year}.{metadata.GameDate.Value.Month}.{metadata.GameDate.Value.Day}"));
+                    shouldRename ? "Переименован" : "Готово",
+                    shouldRename
+                        ? $"Игрок: {countryLabel} · Дата: {metadata.GameDate.Value.Year}.{metadata.GameDate.Value.Month}.{metadata.GameDate.Value.Day}"
+                        : $"Будет переименован · Игрок: {countryLabel} · Дата: {metadata.GameDate.Value.Year}.{metadata.GameDate.Value.Month}.{metadata.GameDate.Value.Day}"));
             }
             catch (Exception exception)
             {
@@ -112,7 +133,9 @@ public sealed partial class SaveFileRenameService
 
         var summary = files.Length == 0
             ? "В выбранной папке нет сейвов `.hoi4`."
-            : $"Обработано {files.Length}: переименовано {renamedCount}, без изменений {unchangedCount}, пропущено {skippedCount}, ошибок {errorCount}.";
+            : shouldRename
+                ? $"Обработано {files.Length}: переименовано {renamedCount}, без изменений {unchangedCount}, пропущено {skippedCount}, ошибок {errorCount}."
+                : $"Предпросмотр {files.Length}: к переименованию {renamedCount}, без изменений {unchangedCount}, пропущено {skippedCount}, ошибок {errorCount}.";
 
         return new SaveFileRenameBatchResult(summary, items);
     }

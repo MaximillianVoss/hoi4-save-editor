@@ -3,17 +3,27 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
         mc:Ignorable="d"
         Title="HOI4 Save Editor"
         Icon="Assets/AppIcon.ico"
         Width="1560"
         Height="960"
+        WindowStyle="None"
+        ResizeMode="CanResize"
         WindowStartupLocation="CenterScreen"
         MinWidth="1320"
         MinHeight="780"
         Background="{DynamicResource WindowBackgroundBrush}"
         FontFamily="Bahnschrift"
         Foreground="{DynamicResource TextBrush}">
+    <shell:WindowChrome.WindowChrome>
+        <shell:WindowChrome CaptionHeight="0"
+                            ResizeBorderThickness="6"
+                            GlassFrameThickness="0"
+                            CornerRadius="0"
+                            UseAeroCaptionButtons="False" />
+    </shell:WindowChrome.WindowChrome>
     <Window.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
@@ -187,13 +197,43 @@
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
                 <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="330" />
                     <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
 
-                <StackPanel Grid.Row="0" Grid.Column="0" Margin="0,0,18,0">
+                <Border Grid.Row="0"
+                        Grid.Column="0"
+                        Margin="0,0,10,0"
+                        Style="{StaticResource LogoPlateStyle}"
+                        MouseLeftButtonDown="TitleBarMouseLeftButtonDown">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="44" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Image Width="34"
+                               Height="34"
+                               Source="Assets/AppIcon.png"
+                               Stretch="Uniform" />
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                            <TextBlock FontFamily="Cambria"
+                                       FontSize="25"
+                                       FontWeight="Bold"
+                                       Foreground="{StaticResource AccentTextBrush}"
+                                       Text="HOI4 SAVE EDITOR" />
+                            <TextBlock Margin="1,-2,0,0"
+                                       FontSize="10"
+                                       Foreground="{StaticResource MutedBrush}"
+                                       Text="Редактор сохранений" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <StackPanel Grid.Row="0" Grid.Column="1" Margin="0,0,18,0">
                     <TextBlock FontSize="13" Foreground="{StaticResource MutedBrush}" Text="СЕЙВ HOI4" />
                     <TextBox Margin="0,6,0,0"
                              Height="48"
@@ -202,11 +242,21 @@
                              Text="{Binding LoadedFileCaption, Mode=OneWay}" />
                 </StackPanel>
 
-                <Button Grid.Row="0" Grid.Column="1" VerticalAlignment="Bottom" Click="OpenSaveClick" Content="Открыть сейв" />
-                <Button Grid.Row="0" Grid.Column="2" VerticalAlignment="Bottom" Click="SaveAsClick" IsEnabled="{Binding CanSave}" Content="{Binding SaveButtonText}" />
-                <Button Grid.Row="0" Grid.Column="3" Margin="0" VerticalAlignment="Bottom" Style="{StaticResource SecondaryButtonStyle}" Click="ResetAllClick" IsEnabled="{Binding CanResetAllChanges}" Content="Откатить всё" />
+                <Button Grid.Row="0" Grid.Column="2" VerticalAlignment="Bottom" Click="OpenSaveClick" Content="Открыть сейв" />
+                <Button Grid.Row="0" Grid.Column="3" VerticalAlignment="Bottom" Click="SaveAsClick" IsEnabled="{Binding CanSave}" Content="{Binding SaveButtonText}" />
+                <Button Grid.Row="0" Grid.Column="4" VerticalAlignment="Bottom" Style="{StaticResource SecondaryButtonStyle}" Click="ResetAllClick" IsEnabled="{Binding CanResetAllChanges}" Content="↶  Откатить всё" />
+                <StackPanel Grid.Row="0"
+                            Grid.Column="5"
+                            Margin="8,0,0,0"
+                            VerticalAlignment="Top"
+                            Orientation="Horizontal"
+                            MouseLeftButtonDown="TitleBarMouseLeftButtonDown">
+                    <Button Style="{StaticResource ChromeButtonStyle}" Click="MinimizeWindowClick" Content="—" />
+                    <Button Style="{StaticResource ChromeButtonStyle}" Click="MaximizeRestoreWindowClick" Content="□" />
+                    <Button Style="{StaticResource ChromeButtonStyle}" Click="CloseWindowClick" Content="×" />
+                </StackPanel>
 
-                <StackPanel Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="4" Margin="0,18,0,0" Orientation="Horizontal">
+                <StackPanel Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="6" Margin="0,18,0,0" Orientation="Horizontal">
                     <StackPanel Width="440">
                         <TextBlock FontSize="13" Foreground="{StaticResource MutedBrush}" Text="СТРАНА" />
                         <ComboBox Margin="0,6,0,0"
@@ -278,7 +328,7 @@
         </StackPanel>
 
         <TabControl Grid.Row="2" Margin="0,14,0,14" Background="Transparent" BorderThickness="0">
-            <TabItem Header="Оперативники">
+            <TabItem Header="♟  Оперативники">
                 <Grid Margin="0,12,0,0">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="420" />
@@ -723,224 +773,239 @@
                     </Border>
                 </Grid>
             </TabItem>
-            <TabItem Header="Сейвы / файлы">
-                <Grid Margin="0,12,0,0">
-                    <Border Style="{StaticResource PanelBorderStyle}">
+            <TabItem Header="📁  Сейвы / файлы">
+                <Grid Margin="0,8,0,0">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="1.3*" />
+                        <RowDefinition Height="12" />
+                        <RowDefinition Height="0.78*" />
+                    </Grid.RowDefinitions>
+
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="330" />
+                            <ColumnDefinition Width="12" />
+                            <ColumnDefinition Width="1.25*" />
+                            <ColumnDefinition Width="12" />
+                            <ColumnDefinition Width="1.05*" />
+                        </Grid.ColumnDefinitions>
+
+                        <Border Grid.Column="0" Style="{StaticResource PanelBorderStyle}" Padding="18">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="*" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+                                <TextBlock Style="{StaticResource SectionTitleTextStyle}" Text="КАК ПОЛЬЗОВАТЬСЯ" />
+                                <StackPanel Grid.Row="1" Margin="0,18,0,0">
+                                    <Grid Margin="0,0,0,22">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="48" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <Border Width="36" Height="36" BorderBrush="{StaticResource AccentBrush}" BorderThickness="1" CornerRadius="18" Background="{StaticResource SurfaceRaisedBrush}">
+                                            <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" FontFamily="Cambria" FontSize="18" FontWeight="Bold" Text="1" />
+                                        </Border>
+                                        <StackPanel Grid.Column="1">
+                                            <TextBlock Foreground="{StaticResource AccentTextBrush}" FontWeight="Bold" Text="Выберите папку" />
+                                            <TextBlock Margin="0,6,0,0" Foreground="{StaticResource TextBrush}" LineHeight="20" Text="Укажите папку, где лежат файлы сохранений HOI4 (.hoi4)." TextWrapping="Wrap" />
+                                        </StackPanel>
+                                    </Grid>
+                                    <Grid Margin="0,0,0,22">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="48" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <Border Width="36" Height="36" BorderBrush="{StaticResource AccentBrush}" BorderThickness="1" CornerRadius="18" Background="{StaticResource SurfaceRaisedBrush}">
+                                            <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" FontFamily="Cambria" FontSize="18" FontWeight="Bold" Text="2" />
+                                        </Border>
+                                        <StackPanel Grid.Column="1">
+                                            <TextBlock Foreground="{StaticResource AccentTextBrush}" FontWeight="Bold" Text="Предпросмотр" />
+                                            <TextBlock Margin="0,6,0,0" Foreground="{StaticResource TextBrush}" LineHeight="20" Text="Проверьте, какие имена будут получены. На этом шаге файлы не меняются." TextWrapping="Wrap" />
+                                        </StackPanel>
+                                    </Grid>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="48" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <Border Width="36" Height="36" BorderBrush="{StaticResource AccentBrush}" BorderThickness="1" CornerRadius="18" Background="{StaticResource SurfaceRaisedBrush}">
+                                            <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" FontFamily="Cambria" FontSize="18" FontWeight="Bold" Text="3" />
+                                        </Border>
+                                        <StackPanel Grid.Column="1">
+                                            <TextBlock Foreground="{StaticResource AccentTextBrush}" FontWeight="Bold" Text="Переименовать" />
+                                            <TextBlock Margin="0,6,0,0" Foreground="{StaticResource TextBrush}" LineHeight="20" Text="Старые префиксы удаляются, исходные файлы не перезаписываются." TextWrapping="Wrap" />
+                                        </StackPanel>
+                                    </Grid>
+                                </StackPanel>
+                                <Border Grid.Row="2" Margin="0,18,0,0" Padding="14" Style="{StaticResource HighlightPanelStyle}">
+                                    <TextBlock Foreground="{StaticResource AccentTextBrush}" FontWeight="SemiBold" LineHeight="19" Text="Безопасность: автопрефиксы вида «СССР.1937.Апрель...» будут сняты перед созданием нового имени." TextWrapping="Wrap" />
+                                </Border>
+                            </Grid>
+                        </Border>
+
+                        <Border Grid.Column="2" Style="{StaticResource PanelBorderStyle}" Padding="18">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="*" />
+                                </Grid.RowDefinitions>
+                                <TextBlock Style="{StaticResource SectionTitleTextStyle}" Text="ПАКЕТНОЕ ПЕРЕИМЕНОВАНИЕ СЕЙВОВ" />
+
+                                <Border Grid.Row="1" Margin="0,16,0,0" Padding="14" Style="{StaticResource InsetPanelStyle}">
+                                    <Grid>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto" />
+                                            <RowDefinition Height="Auto" />
+                                        </Grid.RowDefinitions>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0" Margin="0,0,12,0">
+                                            <TextBlock FontSize="12" Foreground="{StaticResource MutedBrush}" Text="ПАПКА СЕЙВОВ" />
+                                            <TextBox Margin="0,6,0,0" Height="42" Text="{Binding SaveRenameDirectory, UpdateSourceTrigger=PropertyChanged}" />
+                                        </StackPanel>
+                                        <Button Grid.Column="1" Height="42" MinWidth="142" VerticalAlignment="Bottom" Style="{StaticResource SecondaryButtonStyle}" Click="ChooseSaveRenameDirectoryClick" Content="📁  Выбрать" />
+                                        <TextBlock Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2" Margin="0,12,0,0" Foreground="{StaticResource MutedBrush}" Text="{Binding SaveRenamePatternExample}" TextWrapping="Wrap" />
+                                    </Grid>
+                                </Border>
+
+                                <Grid Grid.Row="2" Margin="0,16,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="12" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <Button Grid.Column="0" Height="56" Click="PreviewSaveFileRenamesClick" IsEnabled="{Binding CanRenameSaveFiles}" Content="◉  Предпросмотр" />
+                                    <Button Grid.Column="2" Height="56" Background="{StaticResource SuccessBrush}" Click="RenameSaveFilesClick" IsEnabled="{Binding CanRenameSaveFiles}" Content="✓  Переименовать сейвы" />
+                                </Grid>
+
+                                <Border Grid.Row="3" Margin="0,16,0,0" Padding="14" Style="{StaticResource HighlightPanelStyle}">
+                                    <TextBlock Foreground="{StaticResource TextBrush}" LineHeight="21" TextWrapping="Wrap">
+                                        <Run Text="Новое имя формируется как: " />
+                                        <Run Foreground="{StaticResource AccentTextBrush}" Text="СТРАНА.ГОД.МЕСЯЦ.Число.Очищенное название" />
+                                        <LineBreak />
+                                        <Run Text="{Binding SaveRenameSummary, Mode=OneWay}" />
+                                    </TextBlock>
+                                </Border>
+                            </Grid>
+                        </Border>
+
+                        <Border Grid.Column="4" Style="{StaticResource PanelBorderStyle}" Padding="18">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="*" />
+                                </Grid.RowDefinitions>
+                                <TextBlock Style="{StaticResource SectionTitleTextStyle}" Text="ПРЕДПРОСМОТР ПЕРЕИМЕНОВАНИЯ" />
+                                <Grid Grid.Row="1" Margin="0,14,0,0">
+                                    <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}" Text="Нажмите «Предпросмотр», чтобы увидеть будущие имена.">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding SaveFileRenameResults.Count}" Value="0">
+                                                        <Setter Property="Visibility" Value="Visible" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                        <ItemsControl ItemsSource="{Binding SaveFileRenameResults}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Grid Margin="0,0,0,10">
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="*" />
+                                                            <ColumnDefinition Width="32" />
+                                                            <ColumnDefinition Width="*" />
+                                                            <ColumnDefinition Width="74" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <TextBlock Foreground="{StaticResource TextBrush}" Text="{Binding SourceFileName}" TextTrimming="CharacterEllipsis" ToolTip="{Binding SourceFileName}" />
+                                                        <TextBlock Grid.Column="1" HorizontalAlignment="Center" Foreground="{StaticResource AccentBrush}" FontSize="17" Text="→" />
+                                                        <TextBlock Grid.Column="2" Foreground="{StaticResource AccentTextBrush}" Text="{Binding TargetFileName}" TextWrapping="Wrap" ToolTip="{Binding TargetFileName}" />
+                                                        <Border Grid.Column="3" Margin="8,0,0,0" Padding="6,3" Style="{StaticResource InlineBadgeStyle}">
+                                                            <TextBlock HorizontalAlignment="Center" FontSize="11" FontWeight="SemiBold" Text="{Binding Status}" />
+                                                        </Border>
+                                                    </Grid>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </ScrollViewer>
+                                </Grid>
+                            </Grid>
+                        </Border>
+                    </Grid>
+
+                    <Border Grid.Row="2" Style="{StaticResource PanelBorderStyle}" Padding="18">
                         <Grid>
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="Auto" />
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="Auto" />
                                 <RowDefinition Height="*" />
                             </Grid.RowDefinitions>
-
-                            <StackPanel>
-                                <TextBlock FontSize="13" Foreground="{StaticResource MutedBrush}" Text="УТИЛИТЫ СЕЙВОВ" />
-                                <TextBlock Margin="0,6,0,0" FontSize="28" FontWeight="SemiBold" Text="Пакетное переименование папки" />
-                                <TextBlock Margin="0,6,0,0"
-                                           Foreground="{StaticResource MutedBrush}"
-                                           Text="Утилита читает страну игрока и игровую дату из каждого `.hoi4`, снимает старые автопрефиксы и приводит хвост имени к аккуратному виду."
-                                           TextWrapping="Wrap" />
-                                <Border Margin="0,14,0,0"
-                                        Padding="14,10"
-                                        Style="{StaticResource HighlightPanelStyle}">
-                                    <TextBlock Foreground="{StaticResource TextBrush}"
-                                               FontWeight="SemiBold"
-                                               Text="Как пользоваться: 1. Выберите папку с сейвами. 2. Нажмите «Переименовать сейвы». 3. Проверьте журнал ниже."
-                                               TextWrapping="Wrap" />
-                                </Border>
-                            </StackPanel>
-
-                            <Border Grid.Row="1"
-                                    Margin="0,18,0,0"
-                                    Padding="18"
-                                    Style="{StaticResource InsetPanelStyle}">
-                                <Grid>
-                                    <Grid.RowDefinitions>
-                                        <RowDefinition Height="Auto" />
-                                        <RowDefinition Height="Auto" />
-                                    </Grid.RowDefinitions>
+                            <TextBlock Style="{StaticResource SectionTitleTextStyle}" Text="ЖУРНАЛ" />
+                            <Grid Grid.Row="1" Margin="0,12,0,0">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="*" />
+                                </Grid.RowDefinitions>
+                                <Grid Margin="0,0,12,8">
                                     <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="160" />
                                         <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" />
-                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="130" />
+                                        <ColumnDefinition Width="1.3*" />
                                     </Grid.ColumnDefinitions>
-
-                                    <StackPanel Grid.Column="0" Margin="0,0,16,0">
-                                        <TextBlock FontSize="13" Foreground="{StaticResource MutedBrush}" Text="ПАПКА СЕЙВОВ" />
-                                        <TextBox Margin="0,6,0,0"
-                                                 Height="44"
-                                                 Text="{Binding SaveRenameDirectory, UpdateSourceTrigger=PropertyChanged}" />
-                                    </StackPanel>
-
-                                    <Button Grid.Column="1"
-                                            Margin="0,0,12,0"
-                                            Height="44"
-                                            VerticalAlignment="Bottom"
-                                            Style="{StaticResource SecondaryButtonStyle}"
-                                            Click="ChooseSaveRenameDirectoryClick"
-                                            Content="Выбрать папку" />
-
-                                    <Button Grid.Column="2"
-                                            Margin="0"
-                                            Height="44"
-                                            VerticalAlignment="Bottom"
-                                            Click="RenameSaveFilesClick"
-                                            IsEnabled="{Binding CanRenameSaveFiles}"
-                                            Content="Переименовать сейвы" />
-
-                                    <TextBlock Grid.Row="1"
-                                               Grid.Column="0"
-                                               Grid.ColumnSpan="3"
-                                               Margin="0,14,0,0"
-                                               Foreground="{StaticResource MutedBrush}"
-                                               Text="{Binding SaveRenamePatternExample}"
-                                               TextWrapping="Wrap" />
+                                    <TextBlock FontWeight="Bold" Text="Результат" />
+                                    <TextBlock Grid.Column="1" FontWeight="Bold" Text="Было" />
+                                    <TextBlock Grid.Column="2" FontWeight="Bold" Text="Статус" />
+                                    <TextBlock Grid.Column="3" FontWeight="Bold" Text="Сообщение" />
                                 </Grid>
-                            </Border>
-
-                            <Grid Grid.Row="2" Margin="0,18,0,0">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="1.2*" />
-                                    <ColumnDefinition Width="16" />
-                                    <ColumnDefinition Width="*" />
-                                </Grid.ColumnDefinitions>
-
-                                <Border Grid.Column="0"
-                                        Padding="18"
-                                        Style="{StaticResource HighlightPanelStyle}">
-                                    <StackPanel>
-                                        <TextBlock FontSize="13" Foreground="{StaticResource MutedBrush}" Text="ИТОГ ПОСЛЕДНЕГО ПРОГОНА" />
-                                        <TextBlock Margin="0,8,0,0"
-                                                   FontSize="16"
-                                                   FontWeight="SemiBold"
-                                                   Text="{Binding SaveRenameSummary}"
-                                                   TextWrapping="Wrap" />
-                                    </StackPanel>
-                                </Border>
-
-                                <Border Grid.Column="2"
-                                        Padding="18"
-                                        Style="{StaticResource InsetPanelStyle}">
-                                    <StackPanel>
-                                        <TextBlock FontSize="13" Foreground="{StaticResource MutedBrush}" Text="ЧТО ИМЕННО ДЕЛАЕТСЯ" />
-                                        <TextBlock Margin="0,8,0,0"
-                                                   Foreground="{StaticResource MutedBrush}"
-                                                   LineHeight="20"
-                                                   Text="Старые префиксы вида `SOV_1937_09_28_20_...` или `СССР.1937.Сентябрь.28....` убираются автоматически. Заголовок чистится от лишних пробелов и начинается с заглавной буквы."
-                                                   TextWrapping="Wrap" />
-                                    </StackPanel>
-                                </Border>
+                                <TextBlock Grid.Row="1" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}" Text="Журнал появится после предпросмотра или переименования.">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding SaveFileRenameResults.Count}" Value="0">
+                                                    <Setter Property="Visibility" Value="Visible" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                                    <ItemsControl ItemsSource="{Binding SaveFileRenameResults}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Grid Margin="0,0,12,7" Background="{StaticResource SurfaceBrush}">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="160" />
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="130" />
+                                                        <ColumnDefinition Width="1.3*" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <TextBlock Margin="8,7" Foreground="{StaticResource AccentTextBrush}" Text="{Binding TargetFileName}" TextWrapping="Wrap" />
+                                                    <TextBlock Grid.Column="1" Margin="8,7" Text="{Binding SourceFileName}" TextWrapping="Wrap" />
+                                                    <Border Grid.Column="2" Margin="8,6" Padding="8,3" Style="{StaticResource InlineBadgeStyle}">
+                                                        <TextBlock HorizontalAlignment="Center" FontSize="12" FontWeight="SemiBold" Text="{Binding Status}" />
+                                                    </Border>
+                                                    <TextBlock Grid.Column="3" Margin="8,7" Foreground="{StaticResource MutedBrush}" Text="{Binding Details}" TextWrapping="Wrap" />
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </ScrollViewer>
                             </Grid>
-
-                            <Border Grid.Row="3"
-                                    Margin="0,18,0,0"
-                                    Padding="18"
-                                    Style="{StaticResource InsetPanelStyle}">
-                                <Grid>
-                                    <Grid.RowDefinitions>
-                                        <RowDefinition Height="Auto" />
-                                        <RowDefinition Height="*" />
-                                    </Grid.RowDefinitions>
-
-                                    <StackPanel>
-                                        <TextBlock FontSize="13" Foreground="{StaticResource MutedBrush}" Text="ЖУРНАЛ ПЕРЕИМЕНОВАНИЯ" />
-                                        <TextBlock Margin="0,6,0,0"
-                                                   Foreground="{StaticResource MutedBrush}"
-                                                   Text="Ниже показан результат по каждому сейву из выбранной папки."
-                                                   TextWrapping="Wrap" />
-                                    </StackPanel>
-
-                                    <Grid Grid.Row="1" Margin="0,16,0,0">
-                                        <TextBlock HorizontalAlignment="Center"
-                                                   VerticalAlignment="Center"
-                                                   FontSize="16"
-                                                   Foreground="{StaticResource MutedBrush}"
-                                                   Text="Журнал появится после первого запуска.">
-                                            <TextBlock.Style>
-                                                <Style TargetType="TextBlock">
-                                                    <Setter Property="Visibility" Value="Collapsed" />
-                                                    <Style.Triggers>
-                                                        <DataTrigger Binding="{Binding SaveFileRenameResults.Count}" Value="0">
-                                                            <Setter Property="Visibility" Value="Visible" />
-                                                        </DataTrigger>
-                                                    </Style.Triggers>
-                                                </Style>
-                                            </TextBlock.Style>
-                                        </TextBlock>
-
-                                        <ScrollViewer VerticalScrollBarVisibility="Auto">
-                                            <ItemsControl ItemsSource="{Binding SaveFileRenameResults}">
-                                                <ItemsControl.ItemTemplate>
-                                                    <DataTemplate>
-                                                        <Border Margin="0,0,0,12"
-                                                                Padding="16"
-                                                                Background="{StaticResource CardBrush}"
-                                                                BorderBrush="{StaticResource BorderBrush}"
-                                                                BorderThickness="1"
-                                                                CornerRadius="4">
-                                                            <Grid>
-                                                                <Grid.RowDefinitions>
-                                                                    <RowDefinition Height="Auto" />
-                                                                    <RowDefinition Height="Auto" />
-                                                                    <RowDefinition Height="Auto" />
-                                                                </Grid.RowDefinitions>
-
-                                                                <DockPanel>
-                                                                    <TextBlock FontSize="16"
-                                                                               FontWeight="SemiBold"
-                                                                               Text="{Binding SourceFileName}"
-                                                                               TextWrapping="Wrap" />
-                                                                    <Border DockPanel.Dock="Right"
-                                                                            Margin="14,0,0,0">
-                                                                        <Border.Style>
-                                                                            <Style TargetType="Border" BasedOn="{StaticResource InlineBadgeStyle}">
-                                                                                <Style.Triggers>
-                                                                                    <DataTrigger Binding="{Binding Status}" Value="Переименован">
-                                                                                        <Setter Property="Background" Value="{StaticResource SuccessBrush}" />
-                                                                                    </DataTrigger>
-                                                                                    <DataTrigger Binding="{Binding Status}" Value="Ошибка">
-                                                                                        <Setter Property="Background" Value="{StaticResource DangerBrush}" />
-                                                                                    </DataTrigger>
-                                                                                    <DataTrigger Binding="{Binding Status}" Value="Пропущен">
-                                                                                        <Setter Property="Background" Value="{StaticResource InfoBrush}" />
-                                                                                    </DataTrigger>
-                                                                                </Style.Triggers>
-                                                                            </Style>
-                                                                        </Border.Style>
-                                                                        <TextBlock FontSize="12"
-                                                                                   FontWeight="SemiBold"
-                                                                                   Text="{Binding Status}" />
-                                                                    </Border>
-                                                                </DockPanel>
-
-                                                                <TextBlock Grid.Row="1"
-                                                                           Margin="0,10,0,0"
-                                                                           Foreground="{StaticResource AccentBrush}"
-                                                                           FontWeight="SemiBold"
-                                                                           Text="{Binding TargetFileName}"
-                                                                           TextWrapping="Wrap" />
-
-                                                                <TextBlock Grid.Row="2"
-                                                                           Margin="0,8,0,0"
-                                                                           Foreground="{StaticResource MutedBrush}"
-                                                                           LineHeight="20"
-                                                                           Text="{Binding Details}"
-                                                                           TextWrapping="Wrap" />
-                                                            </Grid>
-                                                        </Border>
-                                                    </DataTemplate>
-                                                </ItemsControl.ItemTemplate>
-                                            </ItemsControl>
-                                        </ScrollViewer>
-                                    </Grid>
-                                </Grid>
-                            </Border>
                         </Grid>
                     </Border>
                 </Grid>
             </TabItem>
-            <TabItem Header="Учёные">
+            <TabItem Header="⚗  Учёные">
                 <Grid Margin="0,12,0,0">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="420" />
@@ -1398,7 +1463,7 @@
                     </Border>
                 </Grid>
             </TabItem>
-            <TabItem Header="Научные комплексы">
+            <TabItem Header="♜  Научные комплексы">
                 <Grid Margin="0,12,0,0">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="420" />
@@ -1604,7 +1669,7 @@
                     </Border>
                 </Grid>
             </TabItem>
-            <TabItem Header="Разведка альянса">
+            <TabItem Header="♛  Разведка альянса">
                 <Grid Margin="0,12,0,0">
                     <Border Style="{StaticResource PanelBorderStyle}">
                         <Grid>
