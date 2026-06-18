@@ -91,9 +91,9 @@
                             </Grid>
 
                             <TextBlock Grid.Row="1" Margin="0,6,0,0" Foreground="{StaticResource TextBrush}" TextWrapping="Wrap">
-                                <Run Text="{Binding SourceText}" />
+                                <Run Text="{Binding SourceText, Mode=OneWay}" />
                                 <Run Text=" · " />
-                                <Run Text="{Binding SkillText}" />
+                                <Run Text="{Binding SkillText, Mode=OneWay}" />
                             </TextBlock>
                             <TextBlock Grid.Row="2" Margin="0,2,0,0" Foreground="{StaticResource MutedBrush}" Text="{Binding StateText}" TextWrapping="Wrap" />
 

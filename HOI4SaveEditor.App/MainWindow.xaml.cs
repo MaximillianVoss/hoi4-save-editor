@@ -43,12 +43,7 @@ public partial class MainWindow : Window
         catch (Exception exception)
         {
             AppLogger.Error(exception, "Open save failed", ("Path", dialog.FileName));
-            MessageBox.Show(
-                this,
-                $"{exception.Message}\n\nЛог: {AppLogger.LogFilePath}",
-                "Ошибка чтения сейва",
-                MessageBoxButton.OK,
-                MessageBoxImage.Error);
+            ShowOperationError("Ошибка чтения сейва", exception);
         }
     }
 
@@ -91,12 +86,7 @@ public partial class MainWindow : Window
         catch (Exception exception)
         {
             AppLogger.Error(exception, "Save failed", ("Path", dialog.FileName));
-            MessageBox.Show(
-                this,
-                $"{exception.Message}\n\nЛог: {AppLogger.LogFilePath}",
-                "Ошибка сохранения",
-                MessageBoxButton.OK,
-                MessageBoxImage.Error);
+            ShowOperationError("Ошибка сохранения", exception);
         }
     }
 
@@ -127,13 +117,20 @@ public partial class MainWindow : Window
         catch (Exception exception)
         {
             AppLogger.Error(exception, "Batch rename failed", ("Directory", _viewModel.SaveRenameDirectory));
-            MessageBox.Show(
-                this,
-                $"{exception.Message}\n\nЛог: {AppLogger.LogFilePath}",
-                "Ошибка пакетного переименования",
-                MessageBoxButton.OK,
-                MessageBoxImage.Error);
+            ShowOperationError("Ошибка пакетного переименования", exception);
         }
+    }
+
+    private void ShowOperationError(string title, Exception exception)
+    {
+        var rootException = exception.GetBaseException();
+        var message =
+            "Операция не выполнена.\n\n" +
+            $"Тип: {rootException.GetType().Name}\n" +
+            $"Ошибка: {rootException.Message}\n\n" +
+            $"Лог: {AppLogger.LogFilePath}";
+
+        MessageBox.Show(this, message, title, MessageBoxButton.OK, MessageBoxImage.Error);
     }
 
     private void SelectAllOperativeTraitsClick(object sender, RoutedEventArgs e) => _viewModel.SelectAllOperativeTraits();
