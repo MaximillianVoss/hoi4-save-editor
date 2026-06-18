@@ -42,7 +42,13 @@ public partial class MainWindow : Window
         }
         catch (Exception exception)
         {
-            MessageBox.Show(this, exception.Message, "Ошибка чтения сейва", MessageBoxButton.OK, MessageBoxImage.Error);
+            AppLogger.Error(exception, "Open save failed", ("Path", dialog.FileName));
+            MessageBox.Show(
+                this,
+                $"{exception.Message}\n\nЛог: {AppLogger.LogFilePath}",
+                "Ошибка чтения сейва",
+                MessageBoxButton.OK,
+                MessageBoxImage.Error);
         }
     }
 
@@ -84,7 +90,13 @@ public partial class MainWindow : Window
         }
         catch (Exception exception)
         {
-            MessageBox.Show(this, exception.Message, "Ошибка сохранения", MessageBoxButton.OK, MessageBoxImage.Error);
+            AppLogger.Error(exception, "Save failed", ("Path", dialog.FileName));
+            MessageBox.Show(
+                this,
+                $"{exception.Message}\n\nЛог: {AppLogger.LogFilePath}",
+                "Ошибка сохранения",
+                MessageBoxButton.OK,
+                MessageBoxImage.Error);
         }
     }
 
@@ -114,7 +126,13 @@ public partial class MainWindow : Window
         }
         catch (Exception exception)
         {
-            MessageBox.Show(this, exception.Message, "Ошибка пакетного переименования", MessageBoxButton.OK, MessageBoxImage.Error);
+            AppLogger.Error(exception, "Batch rename failed", ("Directory", _viewModel.SaveRenameDirectory));
+            MessageBox.Show(
+                this,
+                $"{exception.Message}\n\nЛог: {AppLogger.LogFilePath}",
+                "Ошибка пакетного переименования",
+                MessageBoxButton.OK,
+                MessageBoxImage.Error);
         }
     }
 

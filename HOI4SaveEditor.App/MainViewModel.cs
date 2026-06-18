@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
 using System.IO;
+using System.Windows.Data;
 using System.Windows.Media;
 using HOI4SaveEditor.Core;
 
@@ -25,6 +26,7 @@ internal sealed class MainViewModel : ObservableObject
     private readonly TraitIconCatalogService _traitIconCatalogService = new();
     private readonly CountryLocalizationService _countryLocalizationService = new();
     private readonly SaveFileRenameService _saveFileRenameService = new();
+    private readonly object _collectionSyncLock = new();
 
     private Hoi4SaveGame? _saveGame;
     private CountryViewModel? _selectedCountry;
@@ -38,6 +40,7 @@ internal sealed class MainViewModel : ObservableObject
     private bool _isBusy;
     private string _statusText = "Откройте сейв `.hoi4`, затем выберите страну, оперативника, учёного, научный комплекс или слот разведки альянса.";
     private bool _portraitCatalogLoaded;
+    private bool _traitIconsLoaded;
     private bool _countryNamesLoaded;
     private IReadOnlyDictionary<string, string> _countryNames = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
     private IReadOnlyList<PortraitOption> _operativePortraitOptions = [];
@@ -56,6 +59,8 @@ internal sealed class MainViewModel : ObservableObject
 
     public MainViewModel()
     {
+        EnableCollectionSynchronization();
+
         DefaultSaveDirectory = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
             "Paradox Interactive",
@@ -78,6 +83,25 @@ internal sealed class MainViewModel : ObservableObject
         SelectedOperativePreset = OperativeTraitPresets.FirstOrDefault();
         SelectedScientistPreset = ScientistTraitPresets.FirstOrDefault();
         _saveRenameDirectory = DefaultSaveDirectory;
+    }
+
+    private void EnableCollectionSynchronization()
+    {
+        BindingOperations.EnableCollectionSynchronization(Countries, _collectionSyncLock);
+        BindingOperations.EnableCollectionSynchronization(Operatives, _collectionSyncLock);
+        BindingOperations.EnableCollectionSynchronization(ActiveOperatives, _collectionSyncLock);
+        BindingOperations.EnableCollectionSynchronization(RecruitableOperatives, _collectionSyncLock);
+        BindingOperations.EnableCollectionSynchronization(Scientists, _collectionSyncLock);
+        BindingOperations.EnableCollectionSynchronization(ActiveScientists, _collectionSyncLock);
+        BindingOperations.EnableCollectionSynchronization(RecruitableScientists, _collectionSyncLock);
+        BindingOperations.EnableCollectionSynchronization(ResearchPrograms, _collectionSyncLock);
+        BindingOperations.EnableCollectionSynchronization(ResearchProgramSupportSlots, _collectionSyncLock);
+        BindingOperations.EnableCollectionSynchronization(AllianceIntelligenceSlots, _collectionSyncLock);
+        BindingOperations.EnableCollectionSynchronization(SaveFileRenameResults, _collectionSyncLock);
+        BindingOperations.EnableCollectionSynchronization(OperativeTraitOptions, _collectionSyncLock);
+        BindingOperations.EnableCollectionSynchronization(ScientistTraitOptions, _collectionSyncLock);
+        BindingOperations.EnableCollectionSynchronization(OperativeTraitPresets, _collectionSyncLock);
+        BindingOperations.EnableCollectionSynchronization(ScientistTraitPresets, _collectionSyncLock);
     }
 
     public ObservableCollection<CountryViewModel> Countries { get; } = [];
@@ -679,6 +703,7 @@ internal sealed class MainViewModel : ObservableObject
 
     public async Task LoadSaveAsync(string path)
     {
+        AppLogger.Info("Load save started", ("Path", path));
         IsBusy = true;
         IsBusyProgressIndeterminate = true;
         BusyProgressValue = 0;
@@ -719,6 +744,18 @@ internal sealed class MainViewModel : ObservableObject
                 ? "В сейве не найдено стран с редактируемыми данными."
                 : $"Загружено стран: {Countries.Count}. Оперативников: {_saveGame.AllOperatives.Count()}. Учёных: {_saveGame.AllScientists.Count()}. Слотов разведки: {_saveGame.AllAllianceIntelligenceSlots.Count()}.";
             RaiseGlobalState();
+            AppLogger.Info(
+                "Load save completed",
+                ("Path", path),
+                ("Countries", Countries.Count),
+                ("Operatives", _saveGame.AllOperatives.Count()),
+                ("Scientists", _saveGame.AllScientists.Count()),
+                ("AllianceSlots", _saveGame.AllAllianceIntelligenceSlots.Count()));
+        }
+        catch (Exception exception)
+        {
+            AppLogger.Error(exception, "Load save failed", ("Path", path));
+            throw;
         }
         finally
         {
@@ -734,6 +771,7 @@ internal sealed class MainViewModel : ObservableObject
             return;
         }
 
+        AppLogger.Info("Save started", ("Path", outputPath));
         IsBusy = true;
         IsBusyProgressIndeterminate = true;
         BusyProgressValue = 0;
@@ -746,7 +784,13 @@ internal sealed class MainViewModel : ObservableObject
             BusyProgressValue = 100;
             BusyProgressText = "Файл сохранён.";
             StatusText = $"Сохранено в `{outputPath}`. Перечитываю файл для синхронизации.";
+            AppLogger.Info("Save completed", ("Path", outputPath));
             await LoadSaveAsync(outputPath);
+        }
+        catch (Exception exception)
+        {
+            AppLogger.Error(exception, "Save failed", ("Path", outputPath));
+            throw;
         }
         finally
         {
@@ -1348,6 +1392,7 @@ internal sealed class MainViewModel : ObservableObject
             throw new InvalidOperationException("Выберите существующую папку с сейвами.");
         }
 
+        AppLogger.Info("Batch rename started", ("Directory", SaveRenameDirectory));
         IsBusy = true;
         IsBusyProgressIndeterminate = false;
         BusyProgressValue = 0;
@@ -1380,6 +1425,16 @@ internal sealed class MainViewModel : ObservableObject
             StatusText = result.Summary;
             BusyProgressValue = 100;
             BusyProgressText = result.Summary;
+            AppLogger.Info(
+                "Batch rename completed",
+                ("Directory", SaveRenameDirectory),
+                ("Items", result.Items.Count),
+                ("Summary", result.Summary));
+        }
+        catch (Exception exception)
+        {
+            AppLogger.Error(exception, "Batch rename failed", ("Directory", SaveRenameDirectory));
+            throw;
         }
         finally
         {
@@ -1395,27 +1450,44 @@ internal sealed class MainViewModel : ObservableObject
             return;
         }
 
-        _ = await Task.Run(() => _portraitCatalogService.LoadPortraits(DefaultGameDirectory));
-        _operativePortraitOptions = _portraitCatalogService.GetOperativePortraits();
-        _scientistPortraitOptions = _portraitCatalogService.GetScientistPortraits();
-        _operativePortraitGalleryItems = _operativePortraitOptions
-            .Select(option => new PortraitGalleryItemViewModel(option, _portraitCatalogService.GetPreview(option.Key)))
-            .ToArray();
-        _scientistPortraitGalleryItems = _scientistPortraitOptions
-            .Select(option => new PortraitGalleryItemViewModel(option, _portraitCatalogService.GetPreview(option.Key)))
-            .ToArray();
-        _portraitCatalogLoaded = true;
-        RaiseGlobalState();
+        try
+        {
+            _ = await Task.Run(() => _portraitCatalogService.LoadPortraits(DefaultGameDirectory));
+            _operativePortraitOptions = _portraitCatalogService.GetOperativePortraits();
+            _scientistPortraitOptions = _portraitCatalogService.GetScientistPortraits();
+            _operativePortraitGalleryItems = _operativePortraitOptions
+                .Select(option => new PortraitGalleryItemViewModel(option, _portraitCatalogService.GetPreview(option.Key)))
+                .ToArray();
+            _scientistPortraitGalleryItems = _scientistPortraitOptions
+                .Select(option => new PortraitGalleryItemViewModel(option, _portraitCatalogService.GetPreview(option.Key)))
+                .ToArray();
+            _portraitCatalogLoaded = true;
+            RaiseGlobalState();
+        }
+        catch (Exception exception)
+        {
+            _portraitCatalogLoaded = true;
+            AppLogger.Error(exception, "Portrait catalog load failed", ("GameDirectory", DefaultGameDirectory));
+        }
     }
 
     private async Task EnsureTraitIconsAsync()
     {
-        if (string.IsNullOrWhiteSpace(DefaultGameDirectory))
+        if (_traitIconsLoaded || string.IsNullOrWhiteSpace(DefaultGameDirectory))
         {
             return;
         }
 
-        await Task.Run(() => _traitIconCatalogService.LoadIcons(DefaultGameDirectory));
+        try
+        {
+            await Task.Run(() => _traitIconCatalogService.LoadIcons(DefaultGameDirectory));
+            _traitIconsLoaded = true;
+        }
+        catch (Exception exception)
+        {
+            _traitIconsLoaded = true;
+            AppLogger.Error(exception, "Trait icon catalog load failed", ("GameDirectory", DefaultGameDirectory));
+        }
     }
 
     private async Task EnsureCountryNamesAsync()
@@ -1425,9 +1497,17 @@ internal sealed class MainViewModel : ObservableObject
             return;
         }
 
-        _countryNames = await Task.Run(() => _countryLocalizationService.LoadRussianCountryNames(DefaultGameDirectory));
-        _countryNamesLoaded = true;
-        RaiseGlobalState();
+        try
+        {
+            _countryNames = await Task.Run(() => _countryLocalizationService.LoadRussianCountryNames(DefaultGameDirectory));
+            _countryNamesLoaded = true;
+            RaiseGlobalState();
+        }
+        catch (Exception exception)
+        {
+            _countryNamesLoaded = true;
+            AppLogger.Error(exception, "Country localization load failed", ("GameDirectory", DefaultGameDirectory));
+        }
     }
 
     private string? ResolveCountryName(CountrySave country)
