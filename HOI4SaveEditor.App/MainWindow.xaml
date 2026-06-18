@@ -1,0 +1,1750 @@
+<Window x:Class="HOI4SaveEditor.App.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        mc:Ignorable="d"
+        Title="HOI4 Save Editor"
+        Icon="Assets/AppIcon.ico"
+        Width="1560"
+        Height="960"
+        WindowStartupLocation="CenterScreen"
+        MinWidth="1320"
+        MinHeight="780"
+        Background="{DynamicResource WindowBackgroundBrush}"
+        FontFamily="Bahnschrift"
+        Foreground="{DynamicResource TextBrush}">
+    <Window.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="Themes/Hoi4Theme.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+            <BooleanToVisibilityConverter x:Key="BoolToVisibilityConverter" />
+            <Style x:Key="StretchListBoxStyle" TargetType="ListBox" BasedOn="{StaticResource BaseStretchListBoxStyle}">
+                <EventSetter Event="PreviewMouseWheel" Handler="ListBoxPreviewMouseWheel" />
+            </Style>
+            <DataTemplate x:Key="OperativeListItemTemplate">
+                <Border Style="{StaticResource SelectableCardStyle}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="22" />
+                            <ColumnDefinition Width="72" />
+                            <ColumnDefinition Width="10" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+
+                        <TextBlock Grid.Column="0" Text="☰" Style="{StaticResource DragHandleTextStyle}" />
+
+                        <Border Grid.Column="1"
+                                Width="72"
+                                Height="92"
+                                Background="{StaticResource PortraitFrameBrush}"
+                                BorderBrush="{StaticResource StrongBorderBrush}"
+                                BorderThickness="1"
+                                CornerRadius="2"
+                                ClipToBounds="True">
+                            <Grid>
+                                <Image Source="{Binding PortraitPreview}" Stretch="UniformToFill" />
+                                <TextBlock HorizontalAlignment="Center"
+                                           VerticalAlignment="Center"
+                                           Foreground="{StaticResource MutedBrush}"
+                                           FontSize="10"
+                                           Text="Нет&#x0a;превью"
+                                           TextAlignment="Center">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding PortraitPreview}" Value="{x:Null}">
+                                                    <Setter Property="Visibility" Value="Visible" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </Grid>
+                        </Border>
+
+                        <Grid Grid.Column="3">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock FontFamily="Cambria"
+                                           FontSize="17"
+                                           FontWeight="Bold"
+                                           Foreground="{StaticResource AccentTextBrush}"
+                                           Text="{Binding DisplayName}"
+                                           TextWrapping="Wrap" />
+                                <Border Grid.Column="1" Margin="10,0,0,0" Style="{StaticResource InlineBadgeStyle}">
+                                    <TextBlock FontSize="11" Foreground="{StaticResource AccentTextBrush}" Text="{Binding DirtyBadge}" />
+                                </Border>
+                            </Grid>
+
+                            <TextBlock Grid.Row="1" Margin="0,6,0,0" Foreground="{StaticResource TextBrush}" TextWrapping="Wrap">
+                                <Run Text="{Binding SourceText}" />
+                                <Run Text=" · " />
+                                <Run Text="{Binding SkillText}" />
+                            </TextBlock>
+                            <TextBlock Grid.Row="2" Margin="0,2,0,0" Foreground="{StaticResource MutedBrush}" Text="{Binding StateText}" TextWrapping="Wrap" />
+
+                            <ItemsControl Grid.Row="3" Margin="0,8,0,0" ItemsSource="{Binding NationalityItems}">
+                                <ItemsControl.Style>
+                                    <Style TargetType="ItemsControl">
+                                        <Setter Property="Visibility" Value="Visible" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding NationalityItems.Count}" Value="0">
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </ItemsControl.Style>
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <WrapPanel />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Style="{StaticResource NationalityFlagChipStyle}" ToolTip="{Binding DisplayName}">
+                                            <TextBlock HorizontalAlignment="Center"
+                                                       FontSize="10"
+                                                       FontWeight="SemiBold"
+                                                       Foreground="{StaticResource AccentTextBrush}"
+                                                       Text="{Binding Tag}" />
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+
+                            <ItemsControl Grid.Row="4" Margin="0,8,0,0" ItemsSource="{Binding TraitBadges}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <WrapPanel />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Style="{StaticResource TraitChipStyle}" ToolTip="{Binding DisplayName}">
+                                            <Grid Width="20" Height="20">
+                                                <Image Source="{Binding IconPreview}" Stretch="Uniform">
+                                                    <Image.Style>
+                                                        <Style TargetType="Image">
+                                                            <Setter Property="Visibility" Value="Visible" />
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding IconPreview}" Value="{x:Null}">
+                                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </Image.Style>
+                                                </Image>
+                                                <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="9" FontWeight="SemiBold" Foreground="{StaticResource AccentTextBrush}" Text="{Binding FallbackText}">
+                                                    <TextBlock.Style>
+                                                        <Style TargetType="TextBlock">
+                                                            <Setter Property="Visibility" Value="Collapsed" />
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding IconPreview}" Value="{x:Null}">
+                                                                    <Setter Property="Visibility" Value="Visible" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </TextBlock.Style>
+                                                </TextBlock>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </Grid>
+                    </Grid>
+                </Border>
+            </DataTemplate>
+        </ResourceDictionary>
+    </Window.Resources>
+
+    <Grid Margin="18">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <Border Grid.Row="0" Style="{StaticResource PanelBorderStyle}">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Grid.Row="0" Grid.Column="0" Margin="0,0,18,0">
+                    <TextBlock FontSize="13" Foreground="{StaticResource MutedBrush}" Text="СЕЙВ HOI4" />
+                    <TextBox Margin="0,6,0,0"
+                             Height="48"
+                             HorizontalScrollBarVisibility="Auto"
+                             IsReadOnly="True"
+                             Text="{Binding LoadedFileCaption, Mode=OneWay}" />
+                </StackPanel>
+
+                <Button Grid.Row="0" Grid.Column="1" VerticalAlignment="Bottom" Click="OpenSaveClick" Content="Открыть сейв" />
+                <Button Grid.Row="0" Grid.Column="2" VerticalAlignment="Bottom" Click="SaveAsClick" IsEnabled="{Binding CanSave}" Content="{Binding SaveButtonText}" />
+                <Button Grid.Row="0" Grid.Column="3" Margin="0" VerticalAlignment="Bottom" Style="{StaticResource SecondaryButtonStyle}" Click="ResetAllClick" IsEnabled="{Binding CanResetAllChanges}" Content="Откатить всё" />
+
+                <StackPanel Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="4" Margin="0,18,0,0" Orientation="Horizontal">
+                    <StackPanel Width="440">
+                        <TextBlock FontSize="13" Foreground="{StaticResource MutedBrush}" Text="СТРАНА" />
+                        <ComboBox Margin="0,6,0,0"
+                                  ItemsSource="{Binding Countries}"
+                                  SelectedItem="{Binding SelectedCountry}"
+                                  TextSearch.TextPath="DisplayName">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding DisplayName}" TextWrapping="Wrap" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                    </StackPanel>
+                    <Border Margin="18,18,18,0" Style="{StaticResource SummaryBadgeStyle}">
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                            <TextBlock Style="{StaticResource SummaryIconTextStyle}" Text="♟" />
+                            <TextBlock Style="{StaticResource SummaryBadgeTextStyle}" Text="{Binding OperativeCountSummary}" />
+                        </StackPanel>
+                    </Border>
+                    <Border Margin="0,18,18,0" Style="{StaticResource SummaryInfoBadgeStyle}">
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                            <TextBlock Style="{StaticResource SummaryIconTextStyle}" Text="⚗" />
+                            <TextBlock Style="{StaticResource SummaryBadgeTextStyle}" Text="{Binding ScientistCountSummary}" />
+                        </StackPanel>
+                    </Border>
+                    <Border Margin="0,18,18,0" Style="{StaticResource SummarySuccessBadgeStyle}">
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                            <TextBlock Style="{StaticResource SummaryIconTextStyle}" Text="♜" />
+                            <TextBlock Style="{StaticResource SummaryBadgeTextStyle}" Text="{Binding ResearchProgramCountSummary}" />
+                        </StackPanel>
+                    </Border>
+                    <Border Margin="0,18,18,0" Style="{StaticResource SummaryAllianceBadgeStyle}">
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                            <TextBlock Style="{StaticResource SummaryIconTextStyle}" Text="♛" />
+                            <TextBlock Style="{StaticResource SummaryBadgeTextStyle}" Text="{Binding AllianceIntelligenceCountSummary}" />
+                        </StackPanel>
+                    </Border>
+                    <Border Margin="0,18,0,0" Style="{StaticResource SummaryDangerBadgeStyle}">
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                            <TextBlock Style="{StaticResource SummaryIconTextStyle}" Text="⚠" />
+                            <TextBlock Style="{StaticResource SummaryBadgeTextStyle}" Text="{Binding DirtySummary}" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <StackPanel Grid.Row="1" Margin="4,12,4,0">
+            <TextBlock Foreground="{StaticResource MutedBrush}"
+                       FontSize="13"
+                       TextWrapping="Wrap"
+                       Text="{Binding StatusText}" />
+            <Border Margin="0,10,0,0"
+                    Padding="12"
+                    Style="{StaticResource InsetPanelStyle}"
+                    Visibility="{Binding ShowBusyProgress, Converter={StaticResource BoolToVisibilityConverter}}">
+                <StackPanel>
+                    <TextBlock FontSize="12"
+                               Foreground="{StaticResource MutedBrush}"
+                               Text="{Binding BusyProgressText}" />
+                    <ProgressBar Margin="0,8,0,0"
+                                 Height="10"
+                                 Minimum="0"
+                                 Maximum="100"
+                                 Value="{Binding BusyProgressValue, Mode=OneWay}"
+                                 IsIndeterminate="{Binding IsBusyProgressIndeterminate}" />
+                </StackPanel>
+            </Border>
+        </StackPanel>
+
+        <TabControl Grid.Row="2" Margin="0,14,0,14" Background="Transparent" BorderThickness="0">
+            <TabItem Header="Оперативники">
+                <Grid Margin="0,12,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="420" />
+                        <ColumnDefinition Width="16" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <Border Grid.Column="0" Style="{StaticResource PanelBorderStyle}">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                            </Grid.RowDefinitions>
+
+                            <StackPanel>
+                                <TextBlock FontSize="13" Foreground="{StaticResource MutedBrush}" Text="СПИСОК ОПЕРАТИВНИКОВ" />
+                                <TextBlock Margin="0,6,0,0" FontSize="24" FontWeight="SemiBold" Text="{Binding SelectedCountryDisplayName}" TextWrapping="Wrap" />
+                                <TextBlock Margin="0,4,0,0" Foreground="{StaticResource MutedBrush}" Text="Активные и вербуемые агенты разнесены по вкладкам. Карточки тянутся на всю ширину списка." TextWrapping="Wrap" />
+                            </StackPanel>
+
+                            <TabControl Grid.Row="1" Margin="0,18,0,0">
+                                <TabItem Header="{Binding ActiveOperativesTabTitle}">
+                                    <ListBox Style="{StaticResource StretchListBoxStyle}"
+                                             ItemsSource="{Binding ActiveOperatives}"
+                                             SelectedItem="{Binding SelectedOperative}"
+                                             ItemTemplate="{StaticResource OperativeListItemTemplate}"
+                                             AllowDrop="True"
+                                             PreviewMouseLeftButtonDown="OperativesPreviewMouseLeftButtonDown"
+                                             PreviewMouseMove="OperativesPreviewMouseMove"
+                                             DragOver="OperativesDragOver"
+                                             Drop="OperativesDrop" />
+                                </TabItem>
+                                <TabItem Header="{Binding RecruitableOperativesTabTitle}">
+                                    <ListBox Style="{StaticResource StretchListBoxStyle}"
+                                             ItemsSource="{Binding RecruitableOperatives}"
+                                             SelectedItem="{Binding SelectedOperative}"
+                                             ItemTemplate="{StaticResource OperativeListItemTemplate}"
+                                             AllowDrop="True"
+                                             PreviewMouseLeftButtonDown="OperativesPreviewMouseLeftButtonDown"
+                                             PreviewMouseMove="OperativesPreviewMouseMove"
+                                             DragOver="OperativesDragOver"
+                                             Drop="OperativesDrop" />
+                                </TabItem>
+                            </TabControl>
+                        </Grid>
+                    </Border>
+
+                    <Border Grid.Column="2" Style="{StaticResource PanelBorderStyle}">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                            </Grid.RowDefinitions>
+
+                            <StackPanel>
+                                <TextBlock FontSize="13" Foreground="{StaticResource MutedBrush}" Text="РЕДАКТОР ОПЕРАТИВНИКА" />
+                                <TextBlock Margin="0,6,0,0" FontSize="28" FontWeight="SemiBold" Text="{Binding SelectedOperativeTitle}" TextWrapping="Wrap" />
+                                <StackPanel Margin="0,12,0,0" Orientation="Horizontal">
+                                    <Button Height="40"
+                                            MinHeight="40"
+                                            MinWidth="132"
+                                            Padding="14,8"
+                                            Click="MoveOperativeUpClick"
+                                            IsEnabled="{Binding CanMoveOperativeUp}"
+                                            Content="Поднять выше" />
+                                    <Button Style="{StaticResource SecondaryButtonStyle}"
+                                            Height="40"
+                                            MinHeight="40"
+                                            MinWidth="132"
+                                            Padding="14,8"
+                                            Click="MoveOperativeDownClick"
+                                            IsEnabled="{Binding CanMoveOperativeDown}"
+                                            Content="Опустить ниже" />
+                                    <Button Style="{StaticResource SecondaryButtonStyle}"
+                                            Height="40"
+                                            MinHeight="40"
+                                            MinWidth="132"
+                                            Padding="14,8"
+                                            Click="ResetOperativeOrderClick"
+                                            IsEnabled="{Binding CanResetOperativeOrder}"
+                                            Content="Откатить порядок" />
+                                </StackPanel>
+                            </StackPanel>
+
+                            <ScrollViewer Grid.Row="1"
+                                          Margin="0,18,0,0"
+                                          VerticalScrollBarVisibility="Auto"
+                                          HorizontalScrollBarVisibility="Disabled">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="360" />
+                                        <ColumnDefinition Width="20" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+
+                                    <Border Grid.Column="0" Background="{StaticResource CardBrush}" BorderBrush="{StaticResource StrongBorderBrush}" BorderThickness="1" CornerRadius="4" Padding="18">
+                                        <StackPanel>
+                                            <TextBlock FontSize="13" Foreground="{StaticResource MutedBrush}" Text="ОСНОВНЫЕ СВОЙСТВА" />
+                                            <TextBlock Margin="0,10,0,0" Foreground="{StaticResource MutedBrush}" Text="{Binding SelectedOperativeDetails}" TextWrapping="Wrap" />
+                                            <TextBlock Margin="0,6,0,0" Foreground="{StaticResource MutedBrush}" FontSize="12" Text="{Binding SelectedOperativeRawName}" TextWrapping="Wrap" />
+                                            <TextBlock Margin="0,14,0,0" FontSize="13" Foreground="{StaticResource MutedBrush}" Text="НАВЫК АГЕНТА" />
+                                            <Grid Margin="0,6,0,0">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="10" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+
+                                                <TextBox Grid.Column="0"
+                                                         Height="40"
+                                                         MaxLength="1"
+                                                         Text="{Binding SelectedOperativeSkillInput, UpdateSourceTrigger=PropertyChanged}" />
+                                                <Button Grid.Column="2"
+                                                        Margin="0"
+                                                        Padding="14,8"
+                                                        Height="40"
+                                                        MinWidth="110"
+                                                        Click="ApplyOperativeSkillClick"
+                                                        IsEnabled="{Binding CanApplySelectedOperativeSkill}"
+                                                        Content="Применить" />
+                                            </Grid>
+                                            <TextBlock Margin="0,8,0,0"
+                                                       FontSize="12"
+                                                       Foreground="{StaticResource MutedBrush}"
+                                                       Text="В ванильной игре у оперативников используются уровни 1 и 2. Навык 2 даёт +10% к исходу операции."
+                                                       TextWrapping="Wrap" />
+                                            <TextBlock Margin="0,14,0,0" FontSize="13" Foreground="{StaticResource MutedBrush}" Text="ИМЯ В СЕЙВЕ" />
+                                            <TextBox Margin="0,6,0,0"
+                                                     Height="44"
+                                                     Text="{Binding SelectedOperativeNameInput, UpdateSourceTrigger=PropertyChanged}" />
+                                            <StackPanel Margin="0,10,0,0" Orientation="Horizontal">
+                                                <Button Margin="0,0,10,0"
+                                                        Padding="14,8"
+                                                        Height="40"
+                                                        MinWidth="136"
+                                                        Click="ApplyOperativeNameClick"
+                                                        IsEnabled="{Binding CanApplyOperativeName}"
+                                                        Content="Применить имя" />
+                                                <Button Style="{StaticResource SecondaryButtonStyle}"
+                                                        Margin="0"
+                                                        Padding="14,8"
+                                                        Height="40"
+                                                        MinWidth="140"
+                                                        Click="RussifyOperativeNameClick"
+                                                        IsEnabled="{Binding CanRussifyOperativeName}"
+                                                        Content="Русифицировать" />
+                                            </StackPanel>
+                                            <TextBlock Margin="0,8,0,0"
+                                                       FontSize="12"
+                                                       Foreground="{StaticResource MutedBrush}"
+                                                       Text="{Binding SelectedOperativeNameHelp}"
+                                                       TextWrapping="Wrap" />
+                                            <TextBlock Margin="0,14,0,0" FontSize="13" Foreground="{StaticResource MutedBrush}" Text="ГРАЖДАНСТВО АГЕНТА" />
+                                            <ItemsControl Margin="0,8,0,2" ItemsSource="{Binding SelectedOperativeNationalityItems}">
+                                                <ItemsControl.Style>
+                                                    <Style TargetType="ItemsControl">
+                                                        <Setter Property="Visibility" Value="Visible" />
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding SelectedOperativeNationalityItems.Count}" Value="0">
+                                                                <Setter Property="Visibility" Value="Collapsed" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </ItemsControl.Style>
+                                                <ItemsControl.ItemsPanel>
+                                                    <ItemsPanelTemplate>
+                                                        <WrapPanel />
+                                                    </ItemsPanelTemplate>
+                                                </ItemsControl.ItemsPanel>
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <Border Style="{StaticResource NationalityFlagChipStyle}" ToolTip="{Binding DisplayName}">
+                                                            <TextBlock HorizontalAlignment="Center"
+                                                                       FontSize="11"
+                                                                       FontWeight="SemiBold"
+                                                                       Foreground="{StaticResource AccentTextBrush}"
+                                                                       Text="{Binding Tag}" />
+                                                        </Border>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                            <TextBlock Margin="0,6,0,0"
+                                                       FontSize="12"
+                                                       Foreground="{StaticResource MutedBrush}"
+                                                       Text="Выберите страну из сейва или вручную введите тег, например GER, SOV, ARM."
+                                                       TextWrapping="Wrap" />
+                                            <Grid Margin="0,6,0,0">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="10" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+
+                                                <ComboBox Grid.Column="0"
+                                                          Height="40"
+                                                          ItemsSource="{Binding Countries}"
+                                                          SelectedItem="{Binding SelectedOperativeNationalityCountry, Mode=TwoWay}"
+                                                          DisplayMemberPath="DisplayName" />
+                                                <Button Grid.Column="2"
+                                                        Margin="0"
+                                                        Padding="14,8"
+                                                        Height="40"
+                                                        MinWidth="110"
+                                                        Click="AddOperativeNationalityClick"
+                                                        IsEnabled="{Binding CanAddSelectedOperativeNationality}"
+                                                        Content="Добавить" />
+                                            </Grid>
+                                            <TextBox Margin="0,8,0,0"
+                                                     Height="40"
+                                                     MaxLength="8"
+                                                     Text="{Binding SelectedOperativeManualNationalityTag, UpdateSourceTrigger=PropertyChanged}"
+                                                     ToolTip="Ручной тег имеет приоритет над выбранной страной из списка." />
+                                            <Button Style="{StaticResource SecondaryButtonStyle}"
+                                                    Margin="0,10,0,0"
+                                                    Padding="14,8"
+                                                    Height="40"
+                                                    Click="ReplaceOperativeNationalitiesClick"
+                                                    IsEnabled="{Binding CanReplaceSelectedOperativeNationalities}"
+                                                    Content="Оставить только выбранную страну" />
+                                            <TextBlock Margin="0,8,0,0"
+                                                       FontSize="12"
+                                                       Foreground="{StaticResource MutedBrush}"
+                                                       Text="{Binding SelectedOperativeNationalityHelp}"
+                                                       TextWrapping="Wrap" />
+                                            <ItemsControl Margin="0,10,0,0" ItemsSource="{Binding SelectedOperativeNationalityItems}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <Border Margin="0,0,0,8" Padding="10" Style="{StaticResource InsetPanelStyle}">
+                                                            <Grid>
+                                                                <Grid.ColumnDefinitions>
+                                                                    <ColumnDefinition Width="*" />
+                                                                    <ColumnDefinition Width="12" />
+                                                                    <ColumnDefinition Width="Auto" />
+                                                                </Grid.ColumnDefinitions>
+
+                                                                <StackPanel>
+                                                                    <TextBlock FontWeight="SemiBold" Text="{Binding Tag}" />
+                                                                    <TextBlock Margin="0,2,0,0"
+                                                                               FontSize="12"
+                                                                               Foreground="{StaticResource MutedBrush}"
+                                                                               Text="{Binding DisplayName}"
+                                                                               TextWrapping="Wrap" />
+                                                                </StackPanel>
+
+                                                                <Button Grid.Column="2"
+                                                                        Style="{StaticResource SecondaryButtonStyle}"
+                                                                        Margin="0"
+                                                                        Padding="10,6"
+                                                                        Height="34"
+                                                                        MinWidth="84"
+                                                                        Click="RemoveOperativeNationalityClick"
+                                                                        IsEnabled="{Binding DataContext.CanEditOperativeNationalities, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                                        Tag="{Binding Tag}"
+                                                                        Content="Убрать" />
+                                                            </Grid>
+                                                        </Border>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                            <Border Margin="0,14,0,0" Padding="10,5" Style="{StaticResource InlineBadgeStyle}">
+                                                <TextBlock HorizontalAlignment="Center" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource AccentTextBrush}" Text="{Binding SelectedOperativePortraitBadge}" TextWrapping="Wrap" />
+                                            </Border>
+
+                                            <Button Style="{x:Null}"
+                                                    Margin="0,14,0,0"
+                                                    Click="PickOperativePortraitClick"
+                                                    IsEnabled="{Binding CanOpenOperativePortraitGallery}"
+                                                    Cursor="Hand"
+                                                    Background="Transparent"
+                                                    BorderThickness="0">
+                                                <Border Width="240" Height="320" Style="{StaticResource PortraitFrameStyle}">
+                                                    <Grid>
+                                                        <Image Source="{Binding SelectedOperativePortraitPreview}" Stretch="UniformToFill" />
+                                                        <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}" Text="Превью портрета не найдено">
+                                                            <TextBlock.Style>
+                                                                <Style TargetType="TextBlock">
+                                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                                    <Style.Triggers>
+                                                                        <DataTrigger Binding="{Binding SelectedOperativePortraitPreview}" Value="{x:Null}">
+                                                                            <Setter Property="Visibility" Value="Visible" />
+                                                                        </DataTrigger>
+                                                                    </Style.Triggers>
+                                                                </Style>
+                                                            </TextBlock.Style>
+                                                        </TextBlock>
+                                                    </Grid>
+                                                </Border>
+                                            </Button>
+
+                                            <TextBlock Margin="0,12,0,0" FontSize="13" Foreground="{StaticResource MutedBrush}" Text="ПОРТРЕТ" />
+                                            <TextBlock Margin="0,6,0,0" FontSize="12" Text="{Binding SelectedOperativePortraitKey}" TextWrapping="Wrap" />
+                                            <TextBlock Margin="0,8,0,0" FontSize="12" Foreground="{StaticResource MutedBrush}" Text="{Binding SelectedOperativePortraitHelp}" TextWrapping="Wrap" />
+                                        </StackPanel>
+                                    </Border>
+
+                                    <Border Grid.Column="2" Background="{StaticResource CardBrush}" BorderBrush="{StaticResource StrongBorderBrush}" BorderThickness="1" CornerRadius="4" Padding="18">
+                                        <Grid>
+                                            <Grid.RowDefinitions>
+                                                <RowDefinition Height="Auto" />
+                                                <RowDefinition Height="Auto" />
+                                                <RowDefinition Height="Auto" />
+                                            </Grid.RowDefinitions>
+
+                                            <StackPanel>
+                                                <StackPanel Orientation="Horizontal">
+                                                    <Button Click="SelectAllOperativeTraitsClick" IsEnabled="{Binding CanEditOperativeTraits}" Content="Выбрать все" />
+                                                    <Button Style="{StaticResource SecondaryButtonStyle}" Click="ClearAllOperativeTraitsClick" IsEnabled="{Binding CanEditOperativeTraits}" Content="Снять все" />
+                                                    <Button Style="{StaticResource SecondaryButtonStyle}" Click="ResetSelectedOperativeClick" IsEnabled="{Binding CanResetSelectedOperative}" Content="Откатить карточку" />
+                                                </StackPanel>
+                                                <Border Margin="0,16,0,0" Padding="14" Style="{StaticResource InsetPanelStyle}">
+                                                    <StackPanel>
+                                                        <TextBlock FontSize="13" Foreground="{StaticResource MutedBrush}" Text="ГОТОВЫЙ НАБОР ТРЕЙТОВ" />
+                                                        <Grid Margin="0,10,0,0">
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="*" />
+                                                                <ColumnDefinition Width="12" />
+                                                                <ColumnDefinition Width="Auto" />
+                                                            </Grid.ColumnDefinitions>
+                                                            <ComboBox Grid.Column="0"
+                                                                      ItemsSource="{Binding OperativeTraitPresets}"
+                                                                      SelectedItem="{Binding SelectedOperativePreset, Mode=TwoWay}"
+                                                                      DisplayMemberPath="Name" />
+                                                            <Button Grid.Column="2"
+                                                                    Margin="0"
+                                                                    Padding="18,10"
+                                                                    MinWidth="168"
+                                                                    Click="ApplyOperativePresetClick"
+                                                                    IsEnabled="{Binding CanApplyOperativePreset}"
+                                                                    Content="Применить набор" />
+                                                        </Grid>
+                                                        <TextBlock Margin="0,10,0,0"
+                                                                   FontSize="12"
+                                                                   Foreground="{StaticResource MutedBrush}"
+                                                                   Text="{Binding SelectedOperativePresetDescription}"
+                                                                   TextWrapping="Wrap" />
+                                                    </StackPanel>
+                                                </Border>
+                                            </StackPanel>
+
+                                            <Border Grid.Row="1" Margin="0,16,0,0" Padding="14" Style="{StaticResource HighlightPanelStyle}">
+                                                <StackPanel>
+                                                    <TextBlock FontSize="13" Foreground="{StaticResource MutedBrush}" Text="ПОРЯДОК ВЫБРАННЫХ ТРЕЙТОВ" />
+                                                    <TextBlock Margin="0,6,0,0" Foreground="{StaticResource MutedBrush}" FontSize="12" Text="Сдвигайте бейджи стрелками. Этот порядок виден и в карточках списка, и в сохранённом сейве." TextWrapping="Wrap" />
+                                                    <ItemsControl Margin="0,12,0,0" ItemsSource="{Binding SelectedOperative.TraitBadges}">
+                                                        <ItemsControl.ItemsPanel>
+                                                            <ItemsPanelTemplate>
+                                                                <StackPanel />
+                                                            </ItemsPanelTemplate>
+                                                        </ItemsControl.ItemsPanel>
+                                                        <ItemsControl.ItemTemplate>
+                                                            <DataTemplate>
+                                                                <Border Margin="0,0,0,10" Padding="10" Style="{StaticResource InsetPanelStyle}">
+                                                                    <Grid>
+                                                                        <Grid.ColumnDefinitions>
+                                                                            <ColumnDefinition Width="24" />
+                                                                            <ColumnDefinition Width="12" />
+                                                                            <ColumnDefinition Width="*" />
+                                                                            <ColumnDefinition Width="Auto" />
+                                                                        </Grid.ColumnDefinitions>
+
+                                                                        <Grid Width="22" Height="22" VerticalAlignment="Center">
+                                                                            <Image Source="{Binding IconPreview}" Stretch="Uniform">
+                                                                                <Image.Style>
+                                                                                    <Style TargetType="Image">
+                                                                                        <Setter Property="Visibility" Value="Visible" />
+                                                                                        <Style.Triggers>
+                                                                                            <DataTrigger Binding="{Binding IconPreview}" Value="{x:Null}">
+                                                                                                <Setter Property="Visibility" Value="Collapsed" />
+                                                                                            </DataTrigger>
+                                                                                        </Style.Triggers>
+                                                                                    </Style>
+                                                                                </Image.Style>
+                                                                            </Image>
+                                                                            <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="9" FontWeight="SemiBold" Foreground="{StaticResource AccentTextBrush}" Text="{Binding FallbackText}">
+                                                                                <TextBlock.Style>
+                                                                                    <Style TargetType="TextBlock">
+                                                                                        <Setter Property="Visibility" Value="Collapsed" />
+                                                                                        <Style.Triggers>
+                                                                                            <DataTrigger Binding="{Binding IconPreview}" Value="{x:Null}">
+                                                                                                <Setter Property="Visibility" Value="Visible" />
+                                                                                            </DataTrigger>
+                                                                                        </Style.Triggers>
+                                                                                    </Style>
+                                                                                </TextBlock.Style>
+                                                                            </TextBlock>
+                                                                        </Grid>
+
+                                                                        <TextBlock Grid.Column="2"
+                                                                                   VerticalAlignment="Center"
+                                                                                   Text="{Binding DisplayName}"
+                                                                                   TextWrapping="Wrap" />
+
+                                                                        <StackPanel Grid.Column="3" Margin="12,0,0,0">
+                                                                            <Button Style="{StaticResource BadgeMoveButtonStyle}" Click="MoveOperativeTraitLeftClick" Tag="{Binding Key}" IsEnabled="{Binding CanMoveLeft}" Content="↑" />
+                                                                            <Button Style="{StaticResource BadgeMoveButtonStyle}" Margin="0,6,0,0" Click="MoveOperativeTraitRightClick" Tag="{Binding Key}" IsEnabled="{Binding CanMoveRight}" Content="↓" />
+                                                                        </StackPanel>
+                                                                    </Grid>
+                                                                </Border>
+                                                            </DataTemplate>
+                                                        </ItemsControl.ItemTemplate>
+                                                    </ItemsControl>
+                                                </StackPanel>
+                                            </Border>
+
+                                            <ItemsControl Grid.Row="2" Margin="0,16,0,0" ItemsSource="{Binding OperativeTraitOptions}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <Border Margin="0,0,0,12" Padding="14" Style="{StaticResource InsetPanelStyle}">
+                                                            <Grid>
+                                                                <Grid.ColumnDefinitions>
+                                                                    <ColumnDefinition Width="28" />
+                                                                    <ColumnDefinition Width="12" />
+                                                                    <ColumnDefinition Width="*" />
+                                                                </Grid.ColumnDefinitions>
+                                                                <Image Width="28" Height="28" Margin="0,2,0,0" Source="{Binding IconPreview}" Stretch="Uniform">
+                                                                    <Image.Style>
+                                                                        <Style TargetType="Image">
+                                                                            <Setter Property="Visibility" Value="Visible" />
+                                                                            <Style.Triggers>
+                                                                                <DataTrigger Binding="{Binding IconPreview}" Value="{x:Null}">
+                                                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                                                </DataTrigger>
+                                                                            </Style.Triggers>
+                                                                        </Style>
+                                                                    </Image.Style>
+                                                                </Image>
+                                                                <StackPanel Grid.Column="2">
+                                                                    <CheckBox Margin="0,0,0,4" Content="{Binding DisplayName}" IsChecked="{Binding IsChecked}" />
+                                                                    <TextBlock Margin="0,8,0,0" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" LineHeight="20" Text="{Binding Description}" />
+                                                                    <TextBlock Margin="0,10,0,0" FontSize="11" Foreground="{StaticResource MutedBrush}" Text="{Binding Key}" TextWrapping="Wrap" />
+                                                                </StackPanel>
+                                                            </Grid>
+                                                        </Border>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </Grid>
+                                    </Border>
+                                </Grid>
+                            </ScrollViewer>
+                        </Grid>
+                    </Border>
+                </Grid>
+            </TabItem>
+            <TabItem Header="Сейвы / файлы">
+                <Grid Margin="0,12,0,0">
+                    <Border Style="{StaticResource PanelBorderStyle}">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                            </Grid.RowDefinitions>
+
+                            <StackPanel>
+                                <TextBlock FontSize="13" Foreground="{StaticResource MutedBrush}" Text="УТИЛИТЫ СЕЙВОВ" />
+                                <TextBlock Margin="0,6,0,0" FontSize="28" FontWeight="SemiBold" Text="Пакетное переименование папки" />
+                                <TextBlock Margin="0,6,0,0"
+                                           Foreground="{StaticResource MutedBrush}"
+                                           Text="Утилита читает страну игрока и игровую дату из каждого `.hoi4`, снимает старые автопрефиксы и приводит хвост имени к аккуратному виду."
+                                           TextWrapping="Wrap" />
+                                <Border Margin="0,14,0,0"
+                                        Padding="14,10"
+                                        Style="{StaticResource HighlightPanelStyle}">
+                                    <TextBlock Foreground="{StaticResource TextBrush}"
+                                               FontWeight="SemiBold"
+                                               Text="Как пользоваться: 1. Выберите папку с сейвами. 2. Нажмите «Переименовать сейвы». 3. Проверьте журнал ниже."
+                                               TextWrapping="Wrap" />
+                                </Border>
+                            </StackPanel>
+
+                            <Border Grid.Row="1"
+                                    Margin="0,18,0,0"
+                                    Padding="18"
+                                    Style="{StaticResource InsetPanelStyle}">
+                                <Grid>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                    </Grid.RowDefinitions>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+
+                                    <StackPanel Grid.Column="0" Margin="0,0,16,0">
+                                        <TextBlock FontSize="13" Foreground="{StaticResource MutedBrush}" Text="ПАПКА СЕЙВОВ" />
+                                        <TextBox Margin="0,6,0,0"
+                                                 Height="44"
+                                                 Text="{Binding SaveRenameDirectory, UpdateSourceTrigger=PropertyChanged}" />
+                                    </StackPanel>
+
+                                    <Button Grid.Column="1"
+                                            Margin="0,0,12,0"
+                                            Height="44"
+                                            VerticalAlignment="Bottom"
+                                            Style="{StaticResource SecondaryButtonStyle}"
+                                            Click="ChooseSaveRenameDirectoryClick"
+                                            Content="Выбрать папку" />
+
+                                    <Button Grid.Column="2"
+                                            Margin="0"
+                                            Height="44"
+                                            VerticalAlignment="Bottom"
+                                            Click="RenameSaveFilesClick"
+                                            IsEnabled="{Binding CanRenameSaveFiles}"
+                                            Content="Переименовать сейвы" />
+
+                                    <TextBlock Grid.Row="1"
+                                               Grid.Column="0"
+                                               Grid.ColumnSpan="3"
+                                               Margin="0,14,0,0"
+                                               Foreground="{StaticResource MutedBrush}"
+                                               Text="{Binding SaveRenamePatternExample}"
+                                               TextWrapping="Wrap" />
+                                </Grid>
+                            </Border>
+
+                            <Grid Grid.Row="2" Margin="0,18,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="1.2*" />
+                                    <ColumnDefinition Width="16" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+
+                                <Border Grid.Column="0"
+                                        Padding="18"
+                                        Style="{StaticResource HighlightPanelStyle}">
+                                    <StackPanel>
+                                        <TextBlock FontSize="13" Foreground="{StaticResource MutedBrush}" Text="ИТОГ ПОСЛЕДНЕГО ПРОГОНА" />
+                                        <TextBlock Margin="0,8,0,0"
+                                                   FontSize="16"
+                                                   FontWeight="SemiBold"
+                                                   Text="{Binding SaveRenameSummary}"
+                                                   TextWrapping="Wrap" />
+                                    </StackPanel>
+                                </Border>
+
+                                <Border Grid.Column="2"
+                                        Padding="18"
+                                        Style="{StaticResource InsetPanelStyle}">
+                                    <StackPanel>
+                                        <TextBlock FontSize="13" Foreground="{StaticResource MutedBrush}" Text="ЧТО ИМЕННО ДЕЛАЕТСЯ" />
+                                        <TextBlock Margin="0,8,0,0"
+                                                   Foreground="{StaticResource MutedBrush}"
+                                                   LineHeight="20"
+                                                   Text="Старые префиксы вида `SOV_1937_09_28_20_...` или `СССР.1937.Сентябрь.28....` убираются автоматически. Заголовок чистится от лишних пробелов и начинается с заглавной буквы."
+                                                   TextWrapping="Wrap" />
+                                    </StackPanel>
+                                </Border>
+                            </Grid>
+
+                            <Border Grid.Row="3"
+                                    Margin="0,18,0,0"
+                                    Padding="18"
+                                    Style="{StaticResource InsetPanelStyle}">
+                                <Grid>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="*" />
+                                    </Grid.RowDefinitions>
+
+                                    <StackPanel>
+                                        <TextBlock FontSize="13" Foreground="{StaticResource MutedBrush}" Text="ЖУРНАЛ ПЕРЕИМЕНОВАНИЯ" />
+                                        <TextBlock Margin="0,6,0,0"
+                                                   Foreground="{StaticResource MutedBrush}"
+                                                   Text="Ниже показан результат по каждому сейву из выбранной папки."
+                                                   TextWrapping="Wrap" />
+                                    </StackPanel>
+
+                                    <Grid Grid.Row="1" Margin="0,16,0,0">
+                                        <TextBlock HorizontalAlignment="Center"
+                                                   VerticalAlignment="Center"
+                                                   FontSize="16"
+                                                   Foreground="{StaticResource MutedBrush}"
+                                                   Text="Журнал появится после первого запуска.">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock">
+                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding SaveFileRenameResults.Count}" Value="0">
+                                                            <Setter Property="Visibility" Value="Visible" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+
+                                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                            <ItemsControl ItemsSource="{Binding SaveFileRenameResults}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <Border Margin="0,0,0,12"
+                                                                Padding="16"
+                                                                Background="{StaticResource CardBrush}"
+                                                                BorderBrush="{StaticResource BorderBrush}"
+                                                                BorderThickness="1"
+                                                                CornerRadius="4">
+                                                            <Grid>
+                                                                <Grid.RowDefinitions>
+                                                                    <RowDefinition Height="Auto" />
+                                                                    <RowDefinition Height="Auto" />
+                                                                    <RowDefinition Height="Auto" />
+                                                                </Grid.RowDefinitions>
+
+                                                                <DockPanel>
+                                                                    <TextBlock FontSize="16"
+                                                                               FontWeight="SemiBold"
+                                                                               Text="{Binding SourceFileName}"
+                                                                               TextWrapping="Wrap" />
+                                                                    <Border DockPanel.Dock="Right"
+                                                                            Margin="14,0,0,0">
+                                                                        <Border.Style>
+                                                                            <Style TargetType="Border" BasedOn="{StaticResource InlineBadgeStyle}">
+                                                                                <Style.Triggers>
+                                                                                    <DataTrigger Binding="{Binding Status}" Value="Переименован">
+                                                                                        <Setter Property="Background" Value="{StaticResource SuccessBrush}" />
+                                                                                    </DataTrigger>
+                                                                                    <DataTrigger Binding="{Binding Status}" Value="Ошибка">
+                                                                                        <Setter Property="Background" Value="{StaticResource DangerBrush}" />
+                                                                                    </DataTrigger>
+                                                                                    <DataTrigger Binding="{Binding Status}" Value="Пропущен">
+                                                                                        <Setter Property="Background" Value="{StaticResource InfoBrush}" />
+                                                                                    </DataTrigger>
+                                                                                </Style.Triggers>
+                                                                            </Style>
+                                                                        </Border.Style>
+                                                                        <TextBlock FontSize="12"
+                                                                                   FontWeight="SemiBold"
+                                                                                   Text="{Binding Status}" />
+                                                                    </Border>
+                                                                </DockPanel>
+
+                                                                <TextBlock Grid.Row="1"
+                                                                           Margin="0,10,0,0"
+                                                                           Foreground="{StaticResource AccentBrush}"
+                                                                           FontWeight="SemiBold"
+                                                                           Text="{Binding TargetFileName}"
+                                                                           TextWrapping="Wrap" />
+
+                                                                <TextBlock Grid.Row="2"
+                                                                           Margin="0,8,0,0"
+                                                                           Foreground="{StaticResource MutedBrush}"
+                                                                           LineHeight="20"
+                                                                           Text="{Binding Details}"
+                                                                           TextWrapping="Wrap" />
+                                                            </Grid>
+                                                        </Border>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </ScrollViewer>
+                                    </Grid>
+                                </Grid>
+                            </Border>
+                        </Grid>
+                    </Border>
+                </Grid>
+            </TabItem>
+            <TabItem Header="Учёные">
+                <Grid Margin="0,12,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="420" />
+                        <ColumnDefinition Width="16" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <Border Grid.Column="0" Style="{StaticResource PanelBorderStyle}">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                            </Grid.RowDefinitions>
+
+                            <StackPanel>
+                                <TextBlock FontSize="13" Foreground="{StaticResource MutedBrush}" Text="СПИСОК УЧЁНЫХ" />
+                                <TextBlock Margin="0,6,0,0" FontSize="24" FontWeight="SemiBold" Text="{Binding SelectedCountryDisplayName}" TextWrapping="Wrap" />
+                                <TextBlock Margin="0,4,0,0" Foreground="{StaticResource MutedBrush}" Text="Активные учёные и пул найма разнесены по вкладкам." TextWrapping="Wrap" />
+                            </StackPanel>
+
+                            <TabControl Grid.Row="1" Margin="0,18,0,0">
+                                <TabItem Header="{Binding ActiveScientistsTabTitle}">
+                                    <ListBox Style="{StaticResource StretchListBoxStyle}" ItemsSource="{Binding ActiveScientists}" SelectedItem="{Binding SelectedScientist}">
+                                        <ListBox.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border Style="{StaticResource SelectableCardStyle}">
+                                                    <Grid>
+                                                        <Grid.RowDefinitions>
+                                                            <RowDefinition Height="Auto" />
+                                                            <RowDefinition Height="Auto" />
+                                                            <RowDefinition Height="Auto" />
+                                                            <RowDefinition Height="Auto" />
+                                                            <RowDefinition Height="Auto" />
+                                                            <RowDefinition Height="*" />
+                                                        </Grid.RowDefinitions>
+
+                                                        <DockPanel>
+                                                            <TextBlock FontSize="16" FontWeight="SemiBold" Text="{Binding DisplayName}" TextWrapping="Wrap" />
+                                                            <Border DockPanel.Dock="Right" Margin="12,0,0,0" Style="{StaticResource InlineBadgeStyle}">
+                                                                <TextBlock FontSize="11" Foreground="{StaticResource AccentTextBrush}" Text="{Binding DirtyBadge}" />
+                                                            </Border>
+                                                        </DockPanel>
+                                                        <StackPanel Grid.Row="1" Margin="0,8,0,0" Orientation="Horizontal">
+                                                            <Image Width="18" Height="18" Margin="0,0,8,0" Source="{Binding RoleIcon}" Stretch="Uniform">
+                                                                <Image.Style>
+                                                                    <Style TargetType="Image">
+                                                                        <Setter Property="Visibility" Value="Visible" />
+                                                                        <Style.Triggers>
+                                                                            <DataTrigger Binding="{Binding RoleIcon}" Value="{x:Null}">
+                                                                                <Setter Property="Visibility" Value="Collapsed" />
+                                                                            </DataTrigger>
+                                                                        </Style.Triggers>
+                                                                    </Style>
+                                                                </Image.Style>
+                                                            </Image>
+                                                            <TextBlock Foreground="{StaticResource AccentBrush}" Text="{Binding RoleBadge}" TextWrapping="Wrap" LineHeight="20" />
+                                                        </StackPanel>
+                                                        <TextBlock Grid.Row="2" Margin="0,8,0,0" Foreground="{StaticResource MutedBrush}" Text="{Binding SourceText}" TextWrapping="Wrap" LineHeight="20" />
+                                                        <TextBlock Grid.Row="3" Margin="0,8,0,0" Foreground="{StaticResource MutedBrush}" Text="{Binding AssignmentText}" TextWrapping="Wrap" LineHeight="20" />
+                                                        <TextBlock Grid.Row="4" Margin="0,12,0,0" Foreground="{StaticResource MutedBrush}" Text="{Binding StateText}" TextWrapping="Wrap" LineHeight="22" />
+                                                        <ItemsControl Grid.Row="5" Margin="0,18,0,0" ItemsSource="{Binding TraitBadges}">
+                                                            <ItemsControl.ItemsPanel>
+                                                                <ItemsPanelTemplate>
+                                                                    <WrapPanel />
+                                                                </ItemsPanelTemplate>
+                                                            </ItemsControl.ItemsPanel>
+                                                            <ItemsControl.ItemTemplate>
+                                                                <DataTemplate>
+                                                                    <Border Style="{StaticResource TraitChipStyle}" ToolTip="{Binding DisplayName}">
+                                                                        <Grid Width="24" Height="24">
+                                                                            <Image Source="{Binding IconPreview}" Stretch="Uniform">
+                                                                                <Image.Style>
+                                                                                    <Style TargetType="Image">
+                                                                                        <Setter Property="Visibility" Value="Visible" />
+                                                                                        <Style.Triggers>
+                                                                                            <DataTrigger Binding="{Binding IconPreview}" Value="{x:Null}">
+                                                                                                <Setter Property="Visibility" Value="Collapsed" />
+                                                                                            </DataTrigger>
+                                                                                        </Style.Triggers>
+                                                                                    </Style>
+                                                                                </Image.Style>
+                                                                            </Image>
+                                                                            <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="9" FontWeight="SemiBold" Foreground="{StaticResource AccentTextBrush}" Text="{Binding FallbackText}">
+                                                                                <TextBlock.Style>
+                                                                                    <Style TargetType="TextBlock">
+                                                                                        <Setter Property="Visibility" Value="Collapsed" />
+                                                                                        <Style.Triggers>
+                                                                                            <DataTrigger Binding="{Binding IconPreview}" Value="{x:Null}">
+                                                                                                <Setter Property="Visibility" Value="Visible" />
+                                                                                            </DataTrigger>
+                                                                                        </Style.Triggers>
+                                                                                    </Style>
+                                                                                </TextBlock.Style>
+                                                                            </TextBlock>
+                                                                        </Grid>
+                                                                    </Border>
+                                                                </DataTemplate>
+                                                            </ItemsControl.ItemTemplate>
+                                                        </ItemsControl>
+                                                    </Grid>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ListBox.ItemTemplate>
+                                    </ListBox>
+                                </TabItem>
+                                <TabItem Header="{Binding RecruitableScientistsTabTitle}">
+                                    <ListBox Style="{StaticResource StretchListBoxStyle}" ItemsSource="{Binding RecruitableScientists}" SelectedItem="{Binding SelectedScientist}">
+                                        <ListBox.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border Style="{StaticResource SelectableCardStyle}">
+                                                    <Grid>
+                                                        <Grid.RowDefinitions>
+                                                            <RowDefinition Height="Auto" />
+                                                            <RowDefinition Height="Auto" />
+                                                            <RowDefinition Height="Auto" />
+                                                            <RowDefinition Height="Auto" />
+                                                            <RowDefinition Height="Auto" />
+                                                            <RowDefinition Height="*" />
+                                                        </Grid.RowDefinitions>
+
+                                                        <DockPanel>
+                                                            <TextBlock FontSize="16" FontWeight="SemiBold" Text="{Binding DisplayName}" TextWrapping="Wrap" />
+                                                            <Border DockPanel.Dock="Right" Margin="12,0,0,0" Style="{StaticResource InlineBadgeStyle}">
+                                                                <TextBlock FontSize="11" Foreground="{StaticResource AccentTextBrush}" Text="{Binding DirtyBadge}" />
+                                                            </Border>
+                                                        </DockPanel>
+                                                        <StackPanel Grid.Row="1" Margin="0,8,0,0" Orientation="Horizontal">
+                                                            <Image Width="18" Height="18" Margin="0,0,8,0" Source="{Binding RoleIcon}" Stretch="Uniform">
+                                                                <Image.Style>
+                                                                    <Style TargetType="Image">
+                                                                        <Setter Property="Visibility" Value="Visible" />
+                                                                        <Style.Triggers>
+                                                                            <DataTrigger Binding="{Binding RoleIcon}" Value="{x:Null}">
+                                                                                <Setter Property="Visibility" Value="Collapsed" />
+                                                                            </DataTrigger>
+                                                                        </Style.Triggers>
+                                                                    </Style>
+                                                                </Image.Style>
+                                                            </Image>
+                                                            <TextBlock Foreground="{StaticResource AccentBrush}" Text="{Binding RoleBadge}" TextWrapping="Wrap" LineHeight="20" />
+                                                        </StackPanel>
+                                                        <TextBlock Grid.Row="2" Margin="0,8,0,0" Foreground="{StaticResource MutedBrush}" Text="{Binding SourceText}" TextWrapping="Wrap" LineHeight="20" />
+                                                        <TextBlock Grid.Row="3" Margin="0,8,0,0" Foreground="{StaticResource MutedBrush}" Text="{Binding AssignmentText}" TextWrapping="Wrap" LineHeight="20" />
+                                                        <TextBlock Grid.Row="4" Margin="0,12,0,0" Foreground="{StaticResource MutedBrush}" Text="{Binding StateText}" TextWrapping="Wrap" LineHeight="22" />
+                                                        <ItemsControl Grid.Row="5" Margin="0,18,0,0" ItemsSource="{Binding TraitBadges}">
+                                                            <ItemsControl.ItemsPanel>
+                                                                <ItemsPanelTemplate>
+                                                                    <WrapPanel />
+                                                                </ItemsPanelTemplate>
+                                                            </ItemsControl.ItemsPanel>
+                                                            <ItemsControl.ItemTemplate>
+                                                                <DataTemplate>
+                                                                    <Border Style="{StaticResource TraitChipStyle}" ToolTip="{Binding DisplayName}">
+                                                                        <Grid Width="24" Height="24">
+                                                                            <Image Source="{Binding IconPreview}" Stretch="Uniform">
+                                                                                <Image.Style>
+                                                                                    <Style TargetType="Image">
+                                                                                        <Setter Property="Visibility" Value="Visible" />
+                                                                                        <Style.Triggers>
+                                                                                            <DataTrigger Binding="{Binding IconPreview}" Value="{x:Null}">
+                                                                                                <Setter Property="Visibility" Value="Collapsed" />
+                                                                                            </DataTrigger>
+                                                                                        </Style.Triggers>
+                                                                                    </Style>
+                                                                                </Image.Style>
+                                                                            </Image>
+                                                                            <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="9" FontWeight="SemiBold" Foreground="{StaticResource AccentTextBrush}" Text="{Binding FallbackText}">
+                                                                                <TextBlock.Style>
+                                                                                    <Style TargetType="TextBlock">
+                                                                                        <Setter Property="Visibility" Value="Collapsed" />
+                                                                                        <Style.Triggers>
+                                                                                            <DataTrigger Binding="{Binding IconPreview}" Value="{x:Null}">
+                                                                                                <Setter Property="Visibility" Value="Visible" />
+                                                                                            </DataTrigger>
+                                                                                        </Style.Triggers>
+                                                                                    </Style>
+                                                                                </TextBlock.Style>
+                                                                            </TextBlock>
+                                                                        </Grid>
+                                                                    </Border>
+                                                                </DataTemplate>
+                                                            </ItemsControl.ItemTemplate>
+                                                        </ItemsControl>
+                                                    </Grid>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ListBox.ItemTemplate>
+                                    </ListBox>
+                                </TabItem>
+                            </TabControl>
+                        </Grid>
+                    </Border>
+
+                    <Border Grid.Column="2" Style="{StaticResource PanelBorderStyle}">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                            </Grid.RowDefinitions>
+
+                            <StackPanel>
+                                <TextBlock FontSize="13" Foreground="{StaticResource MutedBrush}" Text="РЕДАКТОР УЧЁНОГО" />
+                                <TextBlock Margin="0,6,0,0" FontSize="28" FontWeight="SemiBold" Text="{Binding SelectedScientistTitle}" TextWrapping="Wrap" />
+                            </StackPanel>
+
+                            <ScrollViewer Grid.Row="1"
+                                          Margin="0,18,0,0"
+                                          VerticalScrollBarVisibility="Auto"
+                                          HorizontalScrollBarVisibility="Disabled">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="360" />
+                                        <ColumnDefinition Width="20" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+
+                                    <Border Grid.Column="0" Background="{StaticResource CardBrush}" BorderBrush="{StaticResource StrongBorderBrush}" BorderThickness="1" CornerRadius="4" Padding="18">
+                                        <StackPanel>
+                                            <TextBlock FontSize="13" Foreground="{StaticResource MutedBrush}" Text="ОСНОВНЫЕ СВОЙСТВА" />
+                                            <TextBlock Margin="0,10,0,0" Foreground="{StaticResource MutedBrush}" Text="{Binding SelectedScientistDetails}" TextWrapping="Wrap" />
+                                            <Border Margin="0,12,0,0" Padding="10,5" Style="{StaticResource InlineBadgeStyle}">
+                                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                                    <Image Width="18" Height="18" Margin="0,0,8,0" Source="{Binding SelectedScientistRoleIcon}" Stretch="Uniform">
+                                                        <Image.Style>
+                                                            <Style TargetType="Image">
+                                                                <Setter Property="Visibility" Value="Visible" />
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding SelectedScientistRoleIcon}" Value="{x:Null}">
+                                                                        <Setter Property="Visibility" Value="Collapsed" />
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </Image.Style>
+                                                    </Image>
+                                                    <TextBlock HorizontalAlignment="Center" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource AccentTextBrush}" Text="{Binding SelectedScientistRoleBadge}" TextWrapping="Wrap" />
+                                                </StackPanel>
+                                            </Border>
+                                            <TextBlock Margin="0,6,0,0" Foreground="{StaticResource MutedBrush}" FontSize="12" Text="{Binding SelectedScientistRawName}" TextWrapping="Wrap" />
+                                            <TextBlock Margin="0,14,0,0" FontSize="13" Foreground="{StaticResource MutedBrush}" Text="ИМЯ В СЕЙВЕ" />
+                                            <TextBox Margin="0,6,0,0"
+                                                     Height="44"
+                                                     Text="{Binding SelectedScientistNameInput, UpdateSourceTrigger=PropertyChanged}" />
+                                            <StackPanel Margin="0,10,0,0" Orientation="Horizontal">
+                                                <Button Margin="0,0,10,0"
+                                                        Padding="14,8"
+                                                        Height="40"
+                                                        MinWidth="136"
+                                                        Click="ApplyScientistNameClick"
+                                                        IsEnabled="{Binding CanApplyScientistName}"
+                                                        Content="Применить имя" />
+                                                <Button Style="{StaticResource SecondaryButtonStyle}"
+                                                        Margin="0"
+                                                        Padding="14,8"
+                                                        Height="40"
+                                                        MinWidth="140"
+                                                        Click="RussifyScientistNameClick"
+                                                        IsEnabled="{Binding CanRussifyScientistName}"
+                                                        Content="Русифицировать" />
+                                            </StackPanel>
+                                            <TextBlock Margin="0,8,0,0"
+                                                       FontSize="12"
+                                                       Foreground="{StaticResource MutedBrush}"
+                                                       Text="{Binding SelectedScientistNameHelp}"
+                                                       TextWrapping="Wrap" />
+                                            <Border Margin="0,14,0,0" Padding="10,5" Style="{StaticResource InlineBadgeStyle}">
+                                                <TextBlock HorizontalAlignment="Center" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource AccentTextBrush}" Text="{Binding SelectedScientistPortraitBadge}" TextWrapping="Wrap" />
+                                            </Border>
+
+                                            <Button Style="{x:Null}"
+                                                    Margin="0,14,0,0"
+                                                    Click="PickScientistPortraitClick"
+                                                    IsEnabled="{Binding CanOpenScientistPortraitGallery}"
+                                                    Cursor="Hand"
+                                                    Background="Transparent"
+                                                    BorderThickness="0">
+                                                <Border Width="240" Height="320" Style="{StaticResource PortraitFrameStyle}">
+                                                    <Grid>
+                                                        <Image Source="{Binding SelectedScientistPortraitPreview}" Stretch="UniformToFill" />
+                                                        <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}" Text="Превью портрета не найдено">
+                                                            <TextBlock.Style>
+                                                                <Style TargetType="TextBlock">
+                                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                                    <Style.Triggers>
+                                                                        <DataTrigger Binding="{Binding SelectedScientistPortraitPreview}" Value="{x:Null}">
+                                                                            <Setter Property="Visibility" Value="Visible" />
+                                                                        </DataTrigger>
+                                                                    </Style.Triggers>
+                                                                </Style>
+                                                            </TextBlock.Style>
+                                                        </TextBlock>
+                                                    </Grid>
+                                                </Border>
+                                            </Button>
+
+                                            <TextBlock Margin="0,12,0,0" FontSize="13" Foreground="{StaticResource MutedBrush}" Text="ПОРТРЕТ" />
+                                            <TextBlock Margin="0,6,0,0" FontSize="12" Text="{Binding SelectedScientistPortraitKey}" TextWrapping="Wrap" />
+                                            <TextBlock Margin="0,8,0,0" FontSize="12" Foreground="{StaticResource MutedBrush}" Text="{Binding SelectedScientistPortraitHelp}" TextWrapping="Wrap" />
+                                        </StackPanel>
+                                    </Border>
+
+                                    <Border Grid.Column="2" Background="{StaticResource CardBrush}" BorderBrush="{StaticResource StrongBorderBrush}" BorderThickness="1" CornerRadius="4" Padding="18">
+                                        <Grid>
+                                            <Grid.RowDefinitions>
+                                                <RowDefinition Height="Auto" />
+                                                <RowDefinition Height="Auto" />
+                                                <RowDefinition Height="Auto" />
+                                                <RowDefinition Height="Auto" />
+                                            </Grid.RowDefinitions>
+
+                                            <StackPanel>
+                                                <StackPanel Orientation="Horizontal">
+                                                    <Button Click="SelectAllScientistTraitsClick" IsEnabled="{Binding CanEditScientistTraits}" Content="Выбрать все" />
+                                                    <Button Style="{StaticResource SecondaryButtonStyle}" Click="ClearAllScientistTraitsClick" IsEnabled="{Binding CanEditScientistTraits}" Content="Снять все" />
+                                                    <Button Style="{StaticResource SecondaryButtonStyle}" Click="ResetSelectedScientistClick" IsEnabled="{Binding CanResetSelectedScientist}" Content="Откатить карточку" />
+                                                </StackPanel>
+                                                <Border Margin="0,16,0,0" Padding="14" Style="{StaticResource InsetPanelStyle}">
+                                                    <StackPanel>
+                                                        <TextBlock FontSize="13" Foreground="{StaticResource MutedBrush}" Text="ГОТОВЫЙ НАБОР ТРЕЙТОВ" />
+                                                        <Grid Margin="0,10,0,0">
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="*" />
+                                                                <ColumnDefinition Width="12" />
+                                                                <ColumnDefinition Width="Auto" />
+                                                            </Grid.ColumnDefinitions>
+                                                            <ComboBox Grid.Column="0"
+                                                                      ItemsSource="{Binding ScientistTraitPresets}"
+                                                                      SelectedItem="{Binding SelectedScientistPreset, Mode=TwoWay}"
+                                                                      DisplayMemberPath="Name" />
+                                                            <Button Grid.Column="2"
+                                                                    Margin="0"
+                                                                    Padding="18,10"
+                                                                    MinWidth="168"
+                                                                    Click="ApplyScientistPresetClick"
+                                                                    IsEnabled="{Binding CanApplyScientistPreset}"
+                                                                    Content="Применить набор" />
+                                                        </Grid>
+                                                        <TextBlock Margin="0,10,0,0"
+                                                                   FontSize="12"
+                                                                   Foreground="{StaticResource MutedBrush}"
+                                                                   Text="{Binding SelectedScientistPresetDescription}"
+                                                                   TextWrapping="Wrap" />
+                                                    </StackPanel>
+                                                </Border>
+                                            </StackPanel>
+
+                                            <Border Grid.Row="1" Margin="0,16,0,0" Padding="14" Style="{StaticResource HighlightPanelStyle}">
+                                                <StackPanel>
+                                                    <TextBlock FontSize="13" Foreground="{StaticResource MutedBrush}" Text="ПОРЯДОК ВЫБРАННЫХ ТРЕЙТОВ" />
+                                                    <TextBlock Margin="0,6,0,0" Foreground="{StaticResource MutedBrush}" FontSize="12" Text="Порядок бейджей можно менять стрелками. Он отражается в карточках и записывается обратно в `traits={}`." TextWrapping="Wrap" />
+                                                    <ItemsControl Margin="0,12,0,0" ItemsSource="{Binding SelectedScientist.TraitBadges}">
+                                                        <ItemsControl.ItemsPanel>
+                                                            <ItemsPanelTemplate>
+                                                                <StackPanel />
+                                                            </ItemsPanelTemplate>
+                                                        </ItemsControl.ItemsPanel>
+                                                        <ItemsControl.ItemTemplate>
+                                                            <DataTemplate>
+                                                                <Border Margin="0,0,0,10" Padding="10" Style="{StaticResource InsetPanelStyle}">
+                                                                    <Grid>
+                                                                        <Grid.ColumnDefinitions>
+                                                                            <ColumnDefinition Width="24" />
+                                                                            <ColumnDefinition Width="12" />
+                                                                            <ColumnDefinition Width="*" />
+                                                                            <ColumnDefinition Width="Auto" />
+                                                                        </Grid.ColumnDefinitions>
+
+                                                                        <Grid Width="22" Height="22" VerticalAlignment="Center">
+                                                                            <Image Source="{Binding IconPreview}" Stretch="Uniform">
+                                                                                <Image.Style>
+                                                                                    <Style TargetType="Image">
+                                                                                        <Setter Property="Visibility" Value="Visible" />
+                                                                                        <Style.Triggers>
+                                                                                            <DataTrigger Binding="{Binding IconPreview}" Value="{x:Null}">
+                                                                                                <Setter Property="Visibility" Value="Collapsed" />
+                                                                                            </DataTrigger>
+                                                                                        </Style.Triggers>
+                                                                                    </Style>
+                                                                                </Image.Style>
+                                                                            </Image>
+                                                                            <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="9" FontWeight="SemiBold" Foreground="{StaticResource AccentTextBrush}" Text="{Binding FallbackText}">
+                                                                                <TextBlock.Style>
+                                                                                    <Style TargetType="TextBlock">
+                                                                                        <Setter Property="Visibility" Value="Collapsed" />
+                                                                                        <Style.Triggers>
+                                                                                            <DataTrigger Binding="{Binding IconPreview}" Value="{x:Null}">
+                                                                                                <Setter Property="Visibility" Value="Visible" />
+                                                                                            </DataTrigger>
+                                                                                        </Style.Triggers>
+                                                                                    </Style>
+                                                                                </TextBlock.Style>
+                                                                            </TextBlock>
+                                                                        </Grid>
+
+                                                                        <TextBlock Grid.Column="2"
+                                                                                   VerticalAlignment="Center"
+                                                                                   Text="{Binding DisplayName}"
+                                                                                   TextWrapping="Wrap" />
+
+                                                                        <StackPanel Grid.Column="3" Margin="12,0,0,0">
+                                                                            <Button Style="{StaticResource BadgeMoveButtonStyle}" Click="MoveScientistTraitLeftClick" Tag="{Binding Key}" IsEnabled="{Binding CanMoveLeft}" Content="↑" />
+                                                                            <Button Style="{StaticResource BadgeMoveButtonStyle}" Margin="0,6,0,0" Click="MoveScientistTraitRightClick" Tag="{Binding Key}" IsEnabled="{Binding CanMoveRight}" Content="↓" />
+                                                                        </StackPanel>
+                                                                    </Grid>
+                                                                </Border>
+                                                            </DataTemplate>
+                                                        </ItemsControl.ItemTemplate>
+                                                    </ItemsControl>
+                                                </StackPanel>
+                                            </Border>
+
+                                            <Border Grid.Row="2" Margin="0,16,0,0" Padding="14" Style="{StaticResource HighlightPanelStyle}">
+                                                <StackPanel>
+                                                    <TextBlock FontSize="13" Foreground="{StaticResource MutedBrush}" Text="СУММАРНЫЕ БОНУСЫ" />
+                                                    <TextBlock Margin="0,8,0,0" Text="{Binding SelectedScientistBonusSummary}" TextWrapping="Wrap" LineHeight="20" />
+                                                </StackPanel>
+                                            </Border>
+
+                                            <ItemsControl Grid.Row="3" Margin="0,16,0,0" ItemsSource="{Binding ScientistTraitOptions}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <Border Margin="0,0,0,12" Padding="14" Style="{StaticResource InsetPanelStyle}">
+                                                            <Grid>
+                                                                <Grid.ColumnDefinitions>
+                                                                    <ColumnDefinition Width="28" />
+                                                                    <ColumnDefinition Width="12" />
+                                                                    <ColumnDefinition Width="*" />
+                                                                </Grid.ColumnDefinitions>
+                                                                <Image Width="28" Height="28" Margin="0,2,0,0" Source="{Binding IconPreview}" Stretch="Uniform">
+                                                                    <Image.Style>
+                                                                        <Style TargetType="Image">
+                                                                            <Setter Property="Visibility" Value="Visible" />
+                                                                            <Style.Triggers>
+                                                                                <DataTrigger Binding="{Binding IconPreview}" Value="{x:Null}">
+                                                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                                                </DataTrigger>
+                                                                            </Style.Triggers>
+                                                                        </Style>
+                                                                    </Image.Style>
+                                                                </Image>
+                                                                <StackPanel Grid.Column="2">
+                                                                    <CheckBox Margin="0,0,0,4" Content="{Binding DisplayName}" IsChecked="{Binding IsChecked}" />
+                                                                    <TextBlock Margin="0,8,0,0" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" LineHeight="20" Text="{Binding Description}" />
+                                                                    <TextBlock Margin="0,10,0,0" FontSize="11" Foreground="{StaticResource MutedBrush}" Text="{Binding Key}" TextWrapping="Wrap" />
+                                                                </StackPanel>
+                                                            </Grid>
+                                                        </Border>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </Grid>
+                                    </Border>
+                                </Grid>
+                            </ScrollViewer>
+                        </Grid>
+                    </Border>
+                </Grid>
+            </TabItem>
+            <TabItem Header="Научные комплексы">
+                <Grid Margin="0,12,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="420" />
+                        <ColumnDefinition Width="16" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <Border Grid.Column="0" Style="{StaticResource PanelBorderStyle}">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                            </Grid.RowDefinitions>
+
+                            <StackPanel>
+                                <TextBlock FontSize="13" Foreground="{StaticResource MutedBrush}" Text="СПИСОК КОМПЛЕКСОВ" />
+                                <TextBlock Margin="0,6,0,0" FontSize="24" FontWeight="SemiBold" Text="{Binding SelectedCountryDisplayName}" TextWrapping="Wrap" />
+                                <TextBlock Margin="0,4,0,0" Foreground="{StaticResource MutedBrush}" Text="Порядок в этом списке будет записан обратно в сейв." TextWrapping="Wrap" />
+                            </StackPanel>
+
+                            <ListBox Grid.Row="1"
+                                     Margin="0,18,0,0"
+                                     Style="{StaticResource StretchListBoxStyle}"
+                                     ItemsSource="{Binding ResearchPrograms}"
+                                     SelectedItem="{Binding SelectedResearchProgram}"
+                                     AllowDrop="True"
+                                     PreviewMouseLeftButtonDown="ResearchProgramsPreviewMouseLeftButtonDown"
+                                     PreviewMouseMove="ResearchProgramsPreviewMouseMove"
+                                     DragOver="ResearchProgramsDragOver"
+                                     Drop="ResearchProgramsDrop">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Style="{StaticResource CompactCardStyle}">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="24" />
+                                                    <ColumnDefinition Width="*" />
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Text="☰" Style="{StaticResource DragHandleTextStyle}" />
+                                                <StackPanel Grid.Column="1">
+                                                    <TextBlock FontFamily="Cambria" FontSize="17" FontWeight="Bold" Foreground="{StaticResource AccentTextBrush}" Text="{Binding DisplayName}" TextWrapping="Wrap" />
+                                                    <TextBlock Margin="0,6,0,0" Foreground="{StaticResource MutedBrush}" Text="{Binding Summary}" TextWrapping="Wrap" />
+                                                    <TextBlock Margin="0,4,0,0" Foreground="{StaticResource AccentBrush}" Text="{Binding LeadScientistText}" TextWrapping="Wrap" />
+                                                    <TextBlock Margin="0,2,0,0" Foreground="{StaticResource MutedBrush}" Text="{Binding SupportScientistsText}" TextWrapping="Wrap" />
+                                                </StackPanel>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </Grid>
+                    </Border>
+
+                    <Border Grid.Column="2" Style="{StaticResource PanelBorderStyle}">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                            </Grid.RowDefinitions>
+
+                            <StackPanel>
+                                <TextBlock FontSize="13" Foreground="{StaticResource MutedBrush}" Text="ПОРЯДОК КОМПЛЕКСОВ" />
+                                <TextBlock Margin="0,6,0,0" FontSize="28" FontWeight="SemiBold" Text="{Binding SelectedResearchProgramTitle}" TextWrapping="Wrap" />
+                                <TextBlock Margin="0,6,0,0" Foreground="{StaticResource MutedBrush}" Text="{Binding SelectedResearchProgramDetails}" TextWrapping="Wrap" />
+                                <TextBlock Margin="0,4,0,0" Foreground="{StaticResource MutedBrush}" FontSize="12" Text="{Binding SelectedResearchProgramRawName}" TextWrapping="Wrap" />
+                            </StackPanel>
+
+                    <Border Grid.Row="1" Margin="0,18,0,0" Padding="14" CornerRadius="4" Background="{StaticResource CardBrush}" BorderBrush="{StaticResource StrongBorderBrush}" BorderThickness="1">
+                                <StackPanel Orientation="Horizontal">
+                                    <Button Click="MoveResearchProgramUpClick" IsEnabled="{Binding CanMoveResearchProgramUp}" Content="Поднять выше" />
+                                    <Button Style="{StaticResource SecondaryButtonStyle}" Click="MoveResearchProgramDownClick" IsEnabled="{Binding CanMoveResearchProgramDown}" Content="Опустить ниже" />
+                                    <Button Style="{StaticResource SecondaryButtonStyle}" Click="ResetSelectedResearchProgramClick" IsEnabled="{Binding CanResetSelectedResearchProgram}" Content="Откатить карточку" />
+                                    <Button Style="{StaticResource SecondaryButtonStyle}" Click="ResetResearchProgramsClick" IsEnabled="{Binding CanResetResearchPrograms}" Content="Откатить порядок" />
+                                </StackPanel>
+                            </Border>
+
+                            <Grid Grid.Row="2" Margin="0,18,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="360" />
+                                    <ColumnDefinition Width="20" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+
+                                <Border Grid.Column="0" Padding="18" CornerRadius="4" Background="{StaticResource CardBrush}" BorderBrush="{StaticResource StrongBorderBrush}" BorderThickness="1">
+                                    <StackPanel>
+                                        <TextBlock FontSize="13" Foreground="{StaticResource MutedBrush}" Text="КАРТОЧКА КОМПЛЕКСА" />
+                                        <Grid Margin="0,12,0,0">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="96" />
+                                                <ColumnDefinition Width="14" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <Border Width="96" Height="128" Style="{StaticResource PortraitFrameStyle}" ClipToBounds="True">
+                                                <Grid>
+                                                    <Image Source="{Binding SelectedResearchProgramLeadScientistPreview}" Stretch="UniformToFill" />
+                                                    <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="12" Foreground="{StaticResource MutedBrush}" Text="Нет превью">
+                                                        <TextBlock.Style>
+                                                            <Style TargetType="TextBlock">
+                                                                <Setter Property="Visibility" Value="Collapsed" />
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding SelectedResearchProgramLeadScientistPreview}" Value="{x:Null}">
+                                                                        <Setter Property="Visibility" Value="Visible" />
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </TextBlock.Style>
+                                                    </TextBlock>
+                                                </Grid>
+                                            </Border>
+                                            <StackPanel Grid.Column="2">
+                                                <TextBlock Foreground="{StaticResource AccentBrush}" Text="{Binding SelectedResearchProgramLeadScientistText}" TextWrapping="Wrap" LineHeight="20" />
+                                                <TextBlock Margin="0,8,0,0" Foreground="{StaticResource MutedBrush}" Text="{Binding SelectedResearchProgramSupportSummary}" TextWrapping="Wrap" LineHeight="20" />
+                                            </StackPanel>
+                                        </Grid>
+                                        <Border Margin="0,16,0,0" Padding="14" Style="{StaticResource HighlightPanelStyle}">
+                                            <TextBlock Foreground="{StaticResource TextBrush}" TextWrapping="Wrap" Text="Игра показывает комплексы в порядке их `program`-блоков в сейве. Ниже можно вручную задать до трёх вспомогательных учёных." />
+                                        </Border>
+                                    </StackPanel>
+                                </Border>
+
+                                <Border Grid.Column="2" Padding="18" CornerRadius="4" Background="{StaticResource CardBrush}" BorderBrush="{StaticResource StrongBorderBrush}" BorderThickness="1">
+                                    <Grid>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto" />
+                                            <RowDefinition Height="*" />
+                                        </Grid.RowDefinitions>
+
+                                        <StackPanel>
+                                            <TextBlock FontSize="13" Foreground="{StaticResource MutedBrush}" Text="ВСПОМОГАТЕЛЬНЫЕ УЧЁНЫЕ" />
+                                            <TextBlock Margin="0,6,0,0" Foreground="{StaticResource MutedBrush}" Text="Подбор доступен через поиск по имени; по умолчанию picker ограничен вашей фракцией." TextWrapping="Wrap" />
+                                        </StackPanel>
+
+                                        <ScrollViewer Grid.Row="1" Margin="0,16,0,0" VerticalScrollBarVisibility="Auto">
+                                            <ItemsControl ItemsSource="{Binding ResearchProgramSupportSlots}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <Border Margin="0,0,0,12" Padding="14" CornerRadius="4" Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1">
+                                                            <Grid>
+                                                                <Grid.ColumnDefinitions>
+                                                                    <ColumnDefinition Width="86" />
+                                                                    <ColumnDefinition Width="16" />
+                                                                    <ColumnDefinition Width="*" />
+                                                                    <ColumnDefinition Width="Auto" />
+                                                                    <ColumnDefinition Width="Auto" />
+                                                                </Grid.ColumnDefinitions>
+
+                                                                <Border Width="86" Height="116" Style="{StaticResource PortraitFrameStyle}" ClipToBounds="True">
+                                                                    <Grid>
+                                                                        <Image Source="{Binding PortraitPreview}" Stretch="UniformToFill" />
+                                                                        <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="12" Foreground="{StaticResource MutedBrush}" Text="Нет превью">
+                                                                            <TextBlock.Style>
+                                                                                <Style TargetType="TextBlock">
+                                                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                                                    <Style.Triggers>
+                                                                                        <DataTrigger Binding="{Binding PortraitPreview}" Value="{x:Null}">
+                                                                                            <Setter Property="Visibility" Value="Visible" />
+                                                                                        </DataTrigger>
+                                                                                    </Style.Triggers>
+                                                                                </Style>
+                                                                            </TextBlock.Style>
+                                                                        </TextBlock>
+                                                                    </Grid>
+                                                                </Border>
+
+                                                                <StackPanel Grid.Column="2">
+                                                                    <TextBlock FontSize="13" Foreground="{StaticResource MutedBrush}" Text="{Binding SlotTitle}" />
+                                                                    <TextBlock Margin="0,4,0,0" FontSize="16" FontWeight="SemiBold" Text="{Binding ScientistName}" TextWrapping="Wrap" />
+                                                                    <TextBlock Margin="0,6,0,0" Foreground="{StaticResource AccentBrush}" Text="{Binding ScientistRoleBadge}" TextWrapping="Wrap" />
+                                                                    <TextBlock Margin="0,6,0,0" Foreground="{StaticResource MutedBrush}" Text="{Binding CountryText}" TextWrapping="Wrap" />
+                                                                </StackPanel>
+
+                                                                <Button Grid.Column="3"
+                                                                        Margin="12,0,12,0"
+                                                                        Padding="14,8"
+                                                                        Height="44"
+                                                                        MinWidth="132"
+                                                                        VerticalAlignment="Center"
+                                                                        Click="PickSupportScientistClick"
+                                                                        Tag="{Binding SlotIndex}"
+                                                                        Content="Выбрать" />
+
+                                                                <Button Grid.Column="4"
+                                                                        Style="{StaticResource SecondaryButtonStyle}"
+                                                                        Padding="14,8"
+                                                                        Height="44"
+                                                                        MinWidth="120"
+                                                                        VerticalAlignment="Center"
+                                                                        Click="ClearSupportScientistClick"
+                                                                        Tag="{Binding SlotIndex}"
+                                                                        IsEnabled="{Binding CanClear}"
+                                                                        Content="Очистить" />
+                                                            </Grid>
+                                                        </Border>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </ScrollViewer>
+                                    </Grid>
+                                </Border>
+                            </Grid>
+                        </Grid>
+                    </Border>
+                </Grid>
+            </TabItem>
+            <TabItem Header="Разведка альянса">
+                <Grid Margin="0,12,0,0">
+                    <Border Style="{StaticResource PanelBorderStyle}">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                            </Grid.RowDefinitions>
+
+                            <StackPanel>
+                                <TextBlock FontSize="13" Foreground="{StaticResource MutedBrush}" Text="СЛОТЫ РАЗВЕДКИ ФРАКЦИИ" />
+                                <TextBlock Margin="0,6,0,0" FontSize="28" FontWeight="SemiBold" Text="{Binding SelectedCountryDisplayName}" TextWrapping="Wrap" />
+                                <TextBlock Margin="0,6,0,0" Foreground="{StaticResource MutedBrush}" Text="Для каждого слота можно выбрать советника с трейтом `head_of_intelligence`. По умолчанию picker ограничен вашей фракцией." TextWrapping="Wrap" />
+                            </StackPanel>
+
+                            <ScrollViewer Grid.Row="1" Margin="0,18,0,0" VerticalScrollBarVisibility="Auto">
+                                <Grid>
+                                    <TextBlock Foreground="{StaticResource MutedBrush}" Text="У выбранной страны нет слотов разведки альянса.">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding AllianceIntelligenceSlots.Count}" Value="0">
+                                                        <Setter Property="Visibility" Value="Visible" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+
+                                    <ItemsControl ItemsSource="{Binding AllianceIntelligenceSlots}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border Margin="0,0,0,14"
+                                                        Padding="18"
+                                                        Background="{StaticResource CardBrush}"
+                                                        BorderBrush="{StaticResource StrongBorderBrush}"
+                                                        BorderThickness="1"
+                                                        CornerRadius="4">
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="104" />
+                                                            <ColumnDefinition Width="18" />
+                                                            <ColumnDefinition Width="*" />
+                                                            <ColumnDefinition Width="Auto" />
+                                                            <ColumnDefinition Width="Auto" />
+                                                            <ColumnDefinition Width="Auto" />
+                                                        </Grid.ColumnDefinitions>
+
+                                                        <Border Width="104" Height="132" Style="{StaticResource PortraitFrameStyle}" ClipToBounds="True">
+                                                            <Grid>
+                                                                <Image Source="{Binding PortraitPreview}" Stretch="UniformToFill" />
+                                                                <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="12" Foreground="{StaticResource MutedBrush}" Text="Нет превью">
+                                                                    <TextBlock.Style>
+                                                                        <Style TargetType="TextBlock">
+                                                                            <Setter Property="Visibility" Value="Collapsed" />
+                                                                            <Style.Triggers>
+                                                                                <DataTrigger Binding="{Binding PortraitPreview}" Value="{x:Null}">
+                                                                                    <Setter Property="Visibility" Value="Visible" />
+                                                                                </DataTrigger>
+                                                                            </Style.Triggers>
+                                                                        </Style>
+                                                                    </TextBlock.Style>
+                                                                </TextBlock>
+                                                            </Grid>
+                                                        </Border>
+
+                                                        <StackPanel Grid.Column="2">
+                                                            <WrapPanel>
+                                                                <TextBlock Margin="0,0,10,6" FontSize="13" Foreground="{StaticResource MutedBrush}" Text="{Binding SlotTitle}" TextWrapping="Wrap" />
+                                                                <Border Margin="0,0,10,6" Padding="10,3" Style="{StaticResource InlineBadgeStyle}">
+                                                                    <TextBlock Foreground="{StaticResource AccentTextBrush}" FontSize="12" FontWeight="SemiBold" Text="{Binding SlotName}" TextWrapping="Wrap" />
+                                                                </Border>
+                                                                <Border Margin="0,0,0,6" Padding="10,3" Style="{StaticResource SuccessInlineBadgeStyle}">
+                                                                    <TextBlock FontSize="12" FontWeight="SemiBold" Text="{Binding SourceText}" TextWrapping="Wrap" />
+                                                                </Border>
+                                                            </WrapPanel>
+                                                            <TextBlock Margin="0,8,0,0" FontSize="20" FontWeight="SemiBold" Text="{Binding AdvisorName}" TextWrapping="Wrap" />
+                                                            <TextBlock Margin="0,6,0,0" Foreground="{StaticResource AccentBrush}" Text="{Binding ClassText}" TextWrapping="Wrap" />
+                                                            <TextBlock Margin="0,6,0,0" Foreground="{StaticResource MutedBrush}" Text="{Binding CountryText}" TextWrapping="Wrap" />
+                                                            <TextBlock Margin="0,6,0,0" Foreground="{StaticResource MutedBrush}" Text="{Binding SummaryText}" TextWrapping="Wrap" LineHeight="20" />
+                                                            <TextBlock Margin="0,10,0,0" FontSize="12" Foreground="{StaticResource AccentBrush}" Text="{Binding AdvisorKey}" TextWrapping="Wrap" />
+                                                        </StackPanel>
+
+                                                        <Button Grid.Column="3"
+                                                                Margin="14,0,12,0"
+                                                                Padding="14,8"
+                                                                Height="44"
+                                                                MinWidth="132"
+                                                                VerticalAlignment="Center"
+                                                                Click="PickAllianceAdvisorClick"
+                                                                Tag="{Binding SlotIndex}"
+                                                                Content="Выбрать" />
+
+                                                        <Button Grid.Column="4"
+                                                                Style="{StaticResource SecondaryButtonStyle}"
+                                                                Margin="0,0,12,0"
+                                                                Padding="14,8"
+                                                                Height="44"
+                                                                MinWidth="120"
+                                                                VerticalAlignment="Center"
+                                                                Click="ClearAllianceAdvisorClick"
+                                                                Tag="{Binding SlotIndex}"
+                                                                IsEnabled="{Binding CanClear}"
+                                                                Content="Очистить" />
+
+                                                        <Button Grid.Column="5"
+                                                                Style="{StaticResource SecondaryButtonStyle}"
+                                                                Padding="14,8"
+                                                                Height="44"
+                                                                MinWidth="132"
+                                                                VerticalAlignment="Center"
+                                                                Click="ResetAllianceAdvisorClick"
+                                                                Tag="{Binding SlotIndex}"
+                                                                IsEnabled="{Binding IsDirty}"
+                                                                Content="Откатить слот" />
+                                                    </Grid>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </Grid>
+                            </ScrollViewer>
+                        </Grid>
+                    </Border>
+                </Grid>
+            </TabItem>
+        </TabControl>
+
+        <Border Grid.Row="3" Style="{StaticResource PanelBorderStyle}">
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Left"
+                           Foreground="{StaticResource MutedBrush}"
+                           Text="Решение разделено на App / Core / Tests. Ядро теперь знает про traits, портреты, player-страну, фракции, порядок program-блоков и supportive_scientist."
+                           TextWrapping="Wrap" />
+                <TextBlock DockPanel.Dock="Right"
+                           Foreground="{StaticResource AccentBrush}"
+                           FontWeight="SemiBold"
+                           Text="Подсказка: helper-поиск учёных открывается из карточки комплекса."
+                           TextWrapping="Wrap" />
+            </DockPanel>
+        </Border>
+    </Grid>
+</Window>

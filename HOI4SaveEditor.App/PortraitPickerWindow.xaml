@@ -1,0 +1,202 @@
+<Window x:Class="HOI4SaveEditor.App.PortraitPickerWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Галерея портретов"
+        Width="980"
+        Height="760"
+        MinWidth="860"
+        MinHeight="620"
+        WindowStartupLocation="CenterOwner"
+        Background="#F4F7FB"
+        FontFamily="Bahnschrift"
+        Foreground="#1F2937">
+    <Window.Resources>
+        <SolidColorBrush x:Key="PanelBrush" Color="#FFFFFF" />
+        <SolidColorBrush x:Key="CardBrush" Color="#F8FAFC" />
+        <SolidColorBrush x:Key="AccentBrush" Color="#2563EB" />
+        <SolidColorBrush x:Key="AccentSoftBrush" Color="#DBEAFE" />
+        <SolidColorBrush x:Key="TextBrush" Color="#1F2937" />
+        <SolidColorBrush x:Key="MutedBrush" Color="#64748B" />
+        <SolidColorBrush x:Key="BorderBrush" Color="#CBD5E1" />
+
+        <Style TargetType="Button">
+            <Setter Property="Foreground" Value="White" />
+            <Setter Property="Background" Value="{StaticResource AccentBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource AccentBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Padding" Value="18,10" />
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="MinWidth" Value="148" />
+            <Setter Property="Height" Value="48" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="18">
+                            <ContentPresenter Margin="{TemplateBinding Padding}"
+                                              HorizontalAlignment="Center"
+                                              VerticalAlignment="Center" />
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="SecondaryButtonStyle" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
+            <Setter Property="Background" Value="#E2E8F0" />
+            <Setter Property="BorderBrush" Value="#E2E8F0" />
+        </Style>
+
+        <Style TargetType="TextBox">
+            <Setter Property="Background" Value="White" />
+            <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Padding" Value="12,6" />
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="Height" Value="44" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+
+        <Style TargetType="ComboBox">
+            <Setter Property="Background" Value="White" />
+            <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Padding" Value="12,6" />
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="Height" Value="44" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+
+        <Style TargetType="ListBox">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
+        </Style>
+
+        <Style TargetType="ListBoxItem">
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Margin" Value="0,0,16,16" />
+        </Style>
+    </Window.Resources>
+
+    <Grid Margin="18">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <StackPanel>
+            <TextBlock FontSize="13" Foreground="{StaticResource MutedBrush}" Text="ГАЛЕРЕЯ ПОРТРЕТОВ" />
+            <TextBlock Margin="0,6,0,0" FontSize="28" FontWeight="SemiBold" Text="{Binding HeaderText}" />
+            <TextBlock Margin="0,6,0,0" Foreground="{StaticResource MutedBrush}" Text="Показываются только generic-портреты. Поиск работает по отображаемому имени и по техническому ключу." TextWrapping="Wrap" />
+        </StackPanel>
+
+        <Grid Grid.Row="1" Margin="0,18,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="260" />
+                <ColumnDefinition Width="220" />
+            </Grid.ColumnDefinitions>
+
+            <TextBox x:Name="SearchTextBox"
+                     Margin="0,0,12,0"
+                     TextChanged="SearchTextChanged" />
+
+            <ComboBox Grid.Column="1"
+                      Margin="0,0,12,0"
+                      x:Name="RegionComboBox"
+                      ItemsSource="{Binding RegionOptions}"
+                      DisplayMemberPath="DisplayName"
+                      SelectionChanged="RegionSelectionChanged" />
+
+            <ComboBox Grid.Column="2"
+                      x:Name="GenderComboBox"
+                      ItemsSource="{Binding GenderOptions}"
+                      DisplayMemberPath="DisplayName"
+                      SelectionChanged="GenderSelectionChanged" />
+        </Grid>
+
+        <Border Grid.Row="2"
+                Margin="0,18,0,18"
+                Background="{StaticResource PanelBrush}"
+                BorderBrush="{StaticResource BorderBrush}"
+                BorderThickness="1"
+                CornerRadius="20"
+                Padding="18">
+            <ListBox x:Name="PortraitsList"
+                     ItemsSource="{Binding PortraitItems}"
+                     SelectedItem="{Binding SelectedPortrait, Mode=TwoWay}"
+                     MouseDoubleClick="PortraitsListDoubleClick">
+                <ListBox.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <WrapPanel />
+                    </ItemsPanelTemplate>
+                </ListBox.ItemsPanel>
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <Border Width="180"
+                                Padding="10"
+                                Background="{StaticResource CardBrush}"
+                                BorderBrush="{StaticResource BorderBrush}"
+                                BorderThickness="1"
+                                CornerRadius="16">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="220" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+
+                                <Border Background="#E2E8F0" CornerRadius="12" ClipToBounds="True">
+                                    <Image Source="{Binding Preview}" Stretch="UniformToFill" />
+                                </Border>
+
+                                <TextBlock Grid.Row="1"
+                                           Margin="0,10,0,0"
+                                           FontWeight="SemiBold"
+                                           Text="{Binding DisplayName}"
+                                           TextWrapping="Wrap" />
+
+                                <TextBlock Grid.Row="2"
+                                           Margin="0,6,0,0"
+                                           FontSize="11"
+                                           Foreground="{StaticResource AccentBrush}"
+                                           Text="{Binding RegionDisplayName}"
+                                           TextWrapping="Wrap" />
+
+                                <TextBlock Grid.Row="3"
+                                           Margin="0,6,0,0"
+                                           FontSize="11"
+                                           Foreground="{StaticResource MutedBrush}"
+                                           Text="{Binding GenderDisplayName}"
+                                           TextWrapping="Wrap" />
+
+                                <TextBlock Grid.Row="4"
+                                           Margin="0,6,0,0"
+                                           FontSize="11"
+                                           Foreground="{StaticResource MutedBrush}"
+                                           Text="{Binding Key}"
+                                           TextWrapping="Wrap" />
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </Border>
+
+        <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right">
+            <Button Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,12,0" Click="CancelClick" Content="Отмена" />
+            <Button Click="ConfirmClick" Content="Выбрать портрет" />
+        </StackPanel>
+    </Grid>
+</Window>

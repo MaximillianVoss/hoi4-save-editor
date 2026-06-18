@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="HOI4SaveEditor.App/HOI4SaveEditor.App.csproj" />
+  <Project Path="HOI4SaveEditor.Core/HOI4SaveEditor.Core.csproj" />
+  <Project Path="HOI4SaveEditor.Tests/HOI4SaveEditor.Tests.csproj" />
+</Solution>
